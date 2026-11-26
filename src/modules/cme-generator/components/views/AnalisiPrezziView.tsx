@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { ExpandableText } from '../ExpandableText';
 import { Search, Pencil, AlertTriangle, ChevronRight, ChevronDown, Copy } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useCme } from '../../context/CmeContext';
@@ -139,7 +140,7 @@ export const AnalisiPrezziView: React.FC = () => {
                       </td>
                       <td className="px-3 py-1.5 font-mono font-bold whitespace-nowrap">{g.codice || '—'}</td>
                       <td className="px-3 py-1.5 max-w-[360px]">
-                        <span className="line-clamp-2">{g.descrizioni[0]}</span>{' '}
+                        <ExpandableText text={g.descrizioni[0]} lines={2} />{' '}
                         <span className="inline-flex flex-wrap gap-1">
                           {g.conflitto && <Badge tone="red" title={g.descrizioni.join('\n')}>{g.descrizioni.length} testi diversi</Badge>}
                           {g.analisiDiverse && <Badge tone="amber" title="Gli elementi hanno analisi diverse">analisi diverse</Badge>}
@@ -159,7 +160,7 @@ export const AnalisiPrezziView: React.FC = () => {
                         <td />
                         <td className="px-3 py-1.5 opacity-50 text-right"><Copy size={11} className="inline" /></td>
                         <td className="px-3 py-1.5 max-w-[360px]">
-                          <span className="line-clamp-1">{e.descrizione}</span>
+                          <ExpandableText text={e.descrizione} />
                           <span className="opacity-50">{e.wbs.join(' › ')}</span>
                         </td>
                         <td />

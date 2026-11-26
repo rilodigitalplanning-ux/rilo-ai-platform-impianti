@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { ExpandableText } from './ExpandableText';
 import { motion } from 'motion/react';
 import { X, Upload, FileSpreadsheet, FileText, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -191,7 +192,7 @@ export const UploadPrezzarioModal: React.FC<Props> = ({ existingNames, onClose, 
                     {parsed.voci.slice(0, 8).map((v, i) => (
                       <tr key={i} className="border-t border-black/5 dark:border-white/5">
                         <td className="px-3 py-1.5 font-mono whitespace-nowrap">{v.codice}</td>
-                        <td className="px-3 py-1.5 max-w-[260px] truncate" title={v.descrizione}>{v.descrizione}</td>
+                        <td className="px-3 py-1.5 max-w-[260px]"><ExpandableText text={v.descrizione} /></td>
                         <td className="px-3 py-1.5">{v.um}</td>
                         <td className="px-3 py-1.5 text-right whitespace-nowrap">{fmtEuro(v.valore)}</td>
                       </tr>

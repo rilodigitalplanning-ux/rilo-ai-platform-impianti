@@ -1,6 +1,7 @@
 // Revisione: riepilogo dell'elaborazione e elenco delle sole voci da verificare (ALERT e NON TROVATO).
 // Gli elementi OK e NVP non richiedono controlli qui: le NVP si completano da Analisi Prezzi e le voci
 // non trovate si correggono da Elenco Prezzi o con l'assistente IA.
+import { ExpandableText } from '../components/ExpandableText';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2, Search, XCircle } from 'lucide-react';
 import { useCme } from '../context/CmeContext';
@@ -130,8 +131,8 @@ export function ReviewView({ onFinish }: ReviewViewProps) {
                 >
                   {isAlert ? <AlertTriangle size={16} className="mt-0.5 text-yellow-500 shrink-0" /> : <XCircle size={16} className="mt-0.5 text-red-500 shrink-0" />}
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{r.descrizioneElemento}</p>
-                    <p className="text-xs text-gray-500 dark:text-white/40 truncate">{hierarchyPath(r, hierarchy).join(' › ')}</p>
+                    <ExpandableText text={r.descrizioneElemento} className="text-sm font-medium text-gray-900 dark:text-white" />
+                    <ExpandableText text={hierarchyPath(r, hierarchy).join(' › ')} className="text-xs text-gray-500 dark:text-white/40" />
                     {r.notes && <p className="text-xs mt-1 text-red-500/90">{r.notes}</p>}
                   </div>
                   <div className="text-right shrink-0">

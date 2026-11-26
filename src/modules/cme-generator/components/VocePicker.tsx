@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ExpandableText } from './ExpandableText';
 import { Search, Loader2, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { fmt4 as fmt } from '../lib/format';
@@ -87,7 +88,7 @@ export const VocePicker: React.FC<Props> = ({ selected, onSelect, initialQuery =
             >
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold font-mono">{h.codice} <span className="font-sans font-normal opacity-40">· {h.prezzario}</span></p>
-                <p className="text-[11px] opacity-70 line-clamp-2">{h.descrizione}</p>
+                <ExpandableText text={h.descrizione} lines={2} className="text-[11px] opacity-70" />
               </div>
               <div className="text-right shrink-0">
                 <p className="text-[12px] font-black">€ {fmt(h.valore)}</p>

@@ -1,4 +1,5 @@
 // src/modules/cmeGenerator/pages/ResultsView.tsx
+import { ExpandableText } from '../components/ExpandableText';
 import { activeItems, labelOf } from '../lib/hierarchy';
 import { allGroupKeys, buildLedgerRows } from '../lib/ledger';
 import { eur, fmt } from '../lib/format';
@@ -356,13 +357,13 @@ Puoi annullare con Ctrl+Z.`)) return;
                         )}
                       </td>
                       <td className="py-1.5 pr-3">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className={`shrink-0 px-1 rounded text-[9px] font-bold tracking-wide border ${r.bimStatus === 'BIM OFF' ? 'border-violet-400 text-violet-700 bg-violet-50 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/40' : 'border-slate-300 text-slate-500 dark:border-white/15 dark:text-slate-400'}`} title={r.bimStatus === 'BIM OFF' ? 'Inserito a mano, non presente nel modello Revit' : 'Estratto dal modello Revit'}>
+                        <div className="flex items-start gap-1.5 min-w-0">
+                          <span className={`shrink-0 mt-0.5 px-1 rounded text-[9px] font-bold tracking-wide border ${r.bimStatus === 'BIM OFF' ? 'border-violet-400 text-violet-700 bg-violet-50 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/40' : 'border-slate-300 text-slate-500 dark:border-white/15 dark:text-slate-400'}`} title={r.bimStatus === 'BIM OFF' ? 'Inserito a mano, non presente nel modello Revit' : 'Estratto dal modello Revit'}>
                             {r.bimStatus === 'BIM OFF' ? 'BIM OFF' : 'BIM ON'}
                           </span>
-                          <span className="truncate font-medium" title={r.descrizioneElemento}>{r.descrizioneElemento}</span>
+                          <ExpandableText text={r.descrizioneElemento} className="flex-1 font-medium" />
                         </div>
-                        {r.status === 'NAO_ENCONTRADO' && r.notes && <div className="truncate text-[11px] text-red-700 dark:text-red-300" title={r.notes}>{r.notes}</div>}
+                        {r.status === 'NAO_ENCONTRADO' && r.notes && <ExpandableText text={r.notes} className="text-[11px] text-red-700 dark:text-red-300" />}
                       </td>
                       <td className="py-1.5 text-right font-mono tabular-nums" onClick={e => { if (editingQty?.id === r.idElemento) e.stopPropagation(); }} onDoubleClick={e => { e.stopPropagation(); setEditingQty({ id: r.idElemento, draft: String(r.quantitaElemento).replace('.', ',') }); }} title="Doppio clic per modificare la quantità">
                         {editingQty?.id === r.idElemento ? (
@@ -404,7 +405,7 @@ Puoi annullare con Ctrl+Z.`)) return;
                       out.push(
                         <tr key={`s-${r.idElemento}-${i}`} onClick={() => onSelectElement(r.idElemento)} onContextMenu={e => openItemMenu(e, r)} className="cursor-pointer text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5">
                           <td className="py-1 font-mono text-[11px] truncate" style={{ paddingLeft: pad + 14 }}>{sub.codicePrezzarioTarget || 'NVP'}</td>
-                          <td className="py-1 pr-3 truncate" title={sub.descrizionePrezzarioTarget}>↳ {sub.descrizionePrezzarioTarget}</td>
+                          <td className="py-1 pr-3"><ExpandableText text={`↳ ${sub.descrizionePrezzarioTarget}`} /></td>
                           <td className="py-1 text-right font-mono tabular-nums">{q.toLocaleString('it-IT', { maximumFractionDigits: 2 })}</td>
                           <td className="py-1 pl-3">{sub.unidade || (sub as any).um || ''}</td>
                           <td className="py-1 text-right font-mono tabular-nums">{fmt(sub.valoreUnitario)}</td>

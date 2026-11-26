@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { ExpandableText } from '../ExpandableText';
 import { Search, Plus, Replace, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useCme } from '../../context/CmeContext';
@@ -118,7 +119,7 @@ export const ElencoPrezziView: React.FC = () => {
               <tr key={r.key} className="border-t border-slate-100 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
                 <td className="px-4 py-1.5 font-mono font-bold whitespace-nowrap">{r.codice || '—'}</td>
                 <td className="px-3 py-1.5 max-w-[420px]">
-                  <span className="line-clamp-2">{r.descrizione}</span> {kindBadge(r)}{conflictBadge(r)}
+                  <ExpandableText text={r.descrizione} lines={2} /> {kindBadge(r)}{conflictBadge(r)}
                 </td>
                 <td className="px-3 py-1.5">{r.um}</td>
                 <td className="px-3 py-1.5 opacity-70 whitespace-nowrap">{r.prezzario}</td>
