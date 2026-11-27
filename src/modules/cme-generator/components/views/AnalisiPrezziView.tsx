@@ -139,7 +139,7 @@ export const AnalisiPrezziView: React.FC = () => {
                         >{isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button>
                       </td>
                       <td className="px-3 py-1.5 font-mono font-bold whitespace-nowrap">{g.codice || '—'}</td>
-                      <td className="px-3 py-1.5 max-w-[360px]">
+                      <td className="px-3 py-1.5 w-[440px] min-w-[340px]">
                         <ExpandableText text={g.descrizioni[0]} lines={2} />{' '}
                         <span className="inline-flex flex-wrap gap-1">
                           {g.conflitto && <Badge tone="red" title={g.descrizioni.join('\n')}>{g.descrizioni.length} testi diversi</Badge>}
@@ -159,7 +159,7 @@ export const AnalisiPrezziView: React.FC = () => {
                       <tr key={e.id} className="bg-black/[0.03] dark:bg-white/[0.03] text-[10.5px]">
                         <td />
                         <td className="px-3 py-1.5 opacity-50 text-right"><Copy size={11} className="inline" /></td>
-                        <td className="px-3 py-1.5 max-w-[360px]">
+                        <td className="px-3 py-1.5 w-[440px] min-w-[340px]">
                           <ExpandableText text={e.descrizione} />
                           <span className="opacity-50">{e.wbs.join(' › ')}</span>
                         </td>

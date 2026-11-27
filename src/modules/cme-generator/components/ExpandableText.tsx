@@ -47,7 +47,7 @@ export function ExpandableText({ text, lines = 1, className = '' }: { text: stri
   }
   return (
     <span className={`block min-w-0 ${className}`}>
-      <span ref={ref} className={`block ${CLAMP[lines]}`}>{text}</span>
+      <span ref={ref} className={`${CLAMP[lines]} break-words`}>{text}</span>
       {overflow && link}
     </span>
   );

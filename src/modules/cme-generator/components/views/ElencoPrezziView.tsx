@@ -118,7 +118,7 @@ export const ElencoPrezziView: React.FC = () => {
             {visible.map(r => (
               <tr key={r.key} className="border-t border-slate-100 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
                 <td className="px-4 py-1.5 font-mono font-bold whitespace-nowrap">{r.codice || '—'}</td>
-                <td className="px-3 py-1.5 max-w-[420px]">
+                <td className="px-3 py-1.5 w-[520px] min-w-[420px]">
                   <ExpandableText text={r.descrizione} lines={2} /> {kindBadge(r)}{conflictBadge(r)}
                 </td>
                 <td className="px-3 py-1.5">{r.um}</td>
