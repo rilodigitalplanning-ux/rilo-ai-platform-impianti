@@ -39,7 +39,7 @@ export const ReplaceVoceDialog: React.FC<Props> = ({ row, results: allResults, o
   if (showNvp) {
     return (
       <NvpBuilderModal
-        elemento={{ descricao: row.descrizione, descrizioneElemento: row.descrizione, edificio: `${row.nElementi} elementi`, edifcio: '', livello: 'sostituzione in blocco' } as any}
+        elemento={{ descricao: row.descrizione, descrizioneElemento: row.descrizione, edificio: `${row.nElementi} elementi`, livello: 'sostituzione in blocco' }}
         onConfirm={(valoreUnitario, originePrezzo, nvpDetails) => {
           onApply(replaceVoce(results, row.key, { kind: 'nvp', valoreUnitario, fonte: originePrezzo, nvpDetails }), scope);
         }}

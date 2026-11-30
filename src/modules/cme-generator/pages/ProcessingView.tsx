@@ -8,6 +8,7 @@ import { useCme } from '../context/CmeContext';
 import { NvpBuilderModal } from '../components/NvpBuilderModal';
 import { buildResultFromComponenti, collectNvpCodes, nvpCodeKey, voceKey, type NvpAnalysis } from '../services/cmeBuilder';
 import type { Elemento, PrezzarioVoce, ResultadoItem } from '../types';
+import { SKIPPED_NVP, type NvpDetails } from '../services/pricing';
 
 interface ProcessingViewProps {
   prezzarioId: number;
@@ -17,7 +18,7 @@ interface ProcessingViewProps {
 
 interface NvpModalState {
   elemento: Elemento;
-  resolve: (value: { valoreUnitario: number; originePrezzo: string; nvpDetails: any }) => void;
+  resolve: (value: { valoreUnitario: number; originePrezzo: string; nvpDetails: NvpDetails | null }) => void;
 }
 
 export function ProcessingView({
@@ -30,11 +31,13 @@ export function ProcessingView({
   const [nvpModal, setNvpModal] = useState<NvpModalState | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const runRef = useRef(false);
+  const skipAllRef = useRef(false);
 
   const addLog = (text: string, type: 'ok' | 'alert' | 'err' | 'info' = 'info') =>
     setLog(prev => [...prev.slice(-200), { text, type }]);
 
-  async function askNvp(elemento: Elemento): Promise<{ valoreUnitario: number; originePrezzo: string; nvpDetails: any }> {
+  async function askNvp(elemento: Elemento): Promise<{ valoreUnitario: number; originePrezzo: string; nvpDetails: NvpDetails | null }> {
+    if (skipAllRef.current) return { ...SKIPPED_NVP };
     return new Promise(resolve => setNvpModal({ elemento, resolve }));
   }
 
@@ -352,7 +355,12 @@ export function ProcessingView({
               setNvpModal(null);
             }}
             onSkip={() => {
-              nvpModal.resolve({ valoreUnitario: 0, originePrezzo: 'NVP — Non indicato', nvpDetails: null });
+              nvpModal.resolve({ ...SKIPPED_NVP });
+              setNvpModal(null);
+            }}
+            onSkipAll={() => {
+              skipAllRef.current = true;
+              nvpModal.resolve({ ...SKIPPED_NVP });
               setNvpModal(null);
             }}
           />

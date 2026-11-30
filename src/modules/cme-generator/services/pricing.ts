@@ -14,6 +14,9 @@ import type { ResultadoItem, SubItem } from '../types';
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 // ── Analisi NVP ───────────────────────────────────────────────────────────────
+/** Esito di una NVP saltata dall'utente: nessun prezzo, da completare in Analisi Prezzi */
+export const SKIPPED_NVP = { valoreUnitario: 0, originePrezzo: 'NVP — Non indicato', nvpDetails: null } as const;
+
 export interface NvpRow {
   id: string;
   descrizione: string;

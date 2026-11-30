@@ -12,9 +12,11 @@ interface ProjectsViewProps {
   onNext: () => void;
   /** Dopo l'importazione di un XPWE: apre il computo sui risultati */
   onImported?: () => void;
+  /** Dopo l'apertura di un progetto salvato: apre il computo sui risultati */
+  onOpened?: () => void;
 }
 
-export function ProjectsView({ onNext, onImported }: ProjectsViewProps) {
+export function ProjectsView({ onNext, onImported, onOpened }: ProjectsViewProps) {
   const { showToast } = useApp();
   const fileRef = React.useRef<HTMLInputElement>(null);
   const { dispatch } = useCme();
@@ -56,7 +58,7 @@ export function ProjectsView({ onNext, onImported }: ProjectsViewProps) {
           ...fullProject.state 
         } 
       });
-      onNext();
+      (onOpened ?? onNext)();
     } catch (err: any) {
       setError(err.message);
     }

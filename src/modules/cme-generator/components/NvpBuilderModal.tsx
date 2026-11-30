@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Trash2, Plus, X, Library } from 'lucide-react';
-import type { Elemento } from '../types';
-import { computeNvp, noleggiRows, type NvpRow, type VoceChoice } from '../services/pricing';
+import { computeNvp, noleggiRows, type NvpDetails, type NvpRow, type VoceChoice } from '../services/pricing';
 import { VocePickerDialog } from './VocePickerDialog';
 
 interface Material {
@@ -13,16 +12,26 @@ interface Material {
   prezzoUnitario: number;
 }
 
-interface NvpBuilderProps {
-  elemento: Elemento | { descrizioneElemento: string, edifcio: string, livello: string, descricao: string, edificio: string };
-  initialNvpDetails?: any;
-  onConfirm: (valoreUnitario: number, originePrezzo: string, nvpDetails: any) => void;
-  onSkip: () => void;
+/** Dati minimi dell'elemento (o gruppo di elementi) mostrati nell'intestazione del modale */
+export interface NvpElementoInfo {
+  descricao?: string;
+  descrizioneElemento?: string;
+  edificio: string;
+  livello: string;
 }
 
-export function NvpBuilderModal({ elemento, initialNvpDetails, onConfirm, onSkip }: NvpBuilderProps) {
+interface NvpBuilderProps {
+  elemento: NvpElementoInfo;
+  initialNvpDetails?: Partial<NvpDetails> | null;
+  onConfirm: (valoreUnitario: number, originePrezzo: string, nvpDetails: NvpDetails | null) => void;
+  onSkip: () => void;
+  /** Se presente, mostra "SALTA TUTTO": salta anche tutte le NVP rimanenti */
+  onSkipAll?: () => void;
+}
+
+export function NvpBuilderModal({ elemento, initialNvpDetails, onConfirm, onSkip, onSkipAll }: NvpBuilderProps) {
   const [materiali, setMateriali] = useState<Material[]>(initialNvpDetails?.materiali || [
-    { id: '1', descrizione: elemento.descricao || (elemento as any).descrizioneElemento, um: 'cad', quantita: 1, prezzoUnitario: 0 }
+    { id: '1', descrizione: elemento.descricao || elemento.descrizioneElemento || '', um: 'cad', quantita: 1, prezzoUnitario: 0 }
   ]);
   const [scontoPercentuale, setScontoPercentuale] = useState(initialNvpDetails?.scontoPercentuale ?? 0);
   
@@ -51,7 +60,7 @@ export function NvpBuilderModal({ elemento, initialNvpDetails, onConfirm, onSkip
         <div className="flex justify-between items-center p-6 border-b border-gray-300 dark:border-white/10 shrink-0">
           <div>
             <div className="text-xs font-bold tracking-widest text-[#E94560] uppercase mb-1">ANALISI NUOVO PREZZO</div>
-            <h3 className="text-gray-900 dark:text-white text-xl font-bold">{elemento.descricao || (elemento as any).descrizioneElemento}</h3>
+            <h3 className="text-gray-900 dark:text-white text-xl font-bold">{elemento.descricao || elemento.descrizioneElemento || ''}</h3>
             <p className="text-gray-500 dark:text-white/40 text-sm">NVP · {elemento.edificio} / {elemento.livello}</p>
           </div>
           <button onClick={onSkip} className="text-gray-500 dark:text-white/40 hover:text-gray-900 dark:hover:text-white transition-colors">
@@ -177,6 +186,11 @@ export function NvpBuilderModal({ elemento, initialNvpDetails, onConfirm, onSkip
             <button onClick={onSkip} className="px-6 py-3 bg-gray-100 dark:bg-white/5 hover:bg-gray-200 dark:hover:bg-white/10 text-gray-900 dark:text-white rounded-xl text-sm font-bold transition-colors">
               SALTA NVP
             </button>
+            {onSkipAll && (
+              <button onClick={onSkipAll} className="px-6 py-3 bg-gray-100 dark:bg-white/5 hover:bg-gray-200 dark:hover:bg-white/10 text-gray-900 dark:text-white rounded-xl text-sm font-bold transition-colors" title="Salta questa e tutte le NVP successive">
+                SALTA TUTTO
+              </button>
+            )}
             <button 
               onClick={() => onConfirm(totaleFinale, fonte || 'Analisi Prezzo NVP', { materiali, scontoPercentuale, manoDOpera, noleggi, trasportiPercentuale, speseGeneraliPercentuale, utiliPercentuale, fonte })} 
               className="px-8 py-3 bg-gradient-to-r from-[#0F3460] to-[#E94560] text-gray-900 dark:text-white rounded-xl text-sm font-black tracking-widest uppercase hover:opacity-90 transition-opacity"

@@ -47,7 +47,7 @@ export const AddItemDialog: React.FC<Props> = ({ onApply, onClose }) => {
   if (showNvp) {
     return (
       <NvpBuilderModal
-        elemento={{ descricao: descrizione || 'Nuovo elemento', descrizioneElemento: descrizione || 'Nuovo elemento', edificio: edificio || 'Generale', edifcio: '', livello: livello || 'Generale' } as any}
+        elemento={{ descricao: descrizione || 'Nuovo elemento', descrizioneElemento: descrizione || 'Nuovo elemento', edificio: edificio || 'Generale', livello: livello || 'Generale' }}
         initialNvpDetails={nvp?.details}
         onConfirm={(valoreUnitario, fonte, details) => { setNvp({ valoreUnitario, fonte, details }); setShowNvp(false); }}
         onSkip={() => setShowNvp(false)}

@@ -17,9 +17,9 @@
 --  * Le colonne user_id / uploaded_by / aprovado_por restano popolate con
 --    l'utente fisso di bypass, ma senza chiave esterna verso auth.users
 --    (quell'utente non esiste davvero in auth.users).
---  * cme_examples ha il vincolo UNIQUE (codice_dei, codice_target), richiesto
---    dall'upsert di examplesService.ts (lo script "all-in-one" originale non
---    lo creava e l'upsert falliva con 42P10).
+--  * La tabella cme_examples (banca di apprendimento IA) è stata rimossa: nessun
+--    codice la usa più. Per eliminarla da un database esistente esegui
+--    supabase-cme-drop-examples.sql.
 -- ============================================================
 
 -- ── Schema dedicato ──────────────────────────────────────────
@@ -75,45 +75,6 @@ CREATE TABLE IF NOT EXISTS cme_generator.cme_config (
   PRIMARY KEY (user_id, chave)
 );
 
--- ── Esempi confermati (banca di apprendimento IA) ────────────
-CREATE TABLE IF NOT EXISTS cme_generator.cme_examples (
-  id                    BIGSERIAL PRIMARY KEY,
-  descrizione_elemento  TEXT NOT NULL,
-  codice_dei            TEXT NOT NULL DEFAULT '',
-  descrizione_dei       TEXT NOT NULL DEFAULT '',
-  codice_target         TEXT NOT NULL,
-  descrizione_target    TEXT NOT NULL DEFAULT '',
-  valore_unitario       NUMERIC(14,4) NOT NULL DEFAULT 0,
-  um                    TEXT NOT NULL DEFAULT 'cad',
-  categoria             TEXT NOT NULL DEFAULT '',
-  score_confirmacao     NUMERIC(4,3) NOT NULL DEFAULT 1.0,
-  vezes_usado           INTEGER NOT NULL DEFAULT 0,
-  aprovado_por          UUID,
-  criado_em             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  atualizado_em         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (codice_dei, codice_target)
-);
-
--- Indice per la ricerca testuale usata da findSimilarExamples (textSearch su descrizione_elemento)
-CREATE INDEX IF NOT EXISTS cme_examples_fts_idx
-  ON cme_generator.cme_examples USING GIN (to_tsvector('simple', descrizione_elemento));
-CREATE INDEX IF NOT EXISTS cme_examples_codice_dei_idx ON cme_generator.cme_examples (codice_dei);
-CREATE INDEX IF NOT EXISTS cme_examples_vezes_idx      ON cme_generator.cme_examples (vezes_usado DESC);
-
-CREATE OR REPLACE FUNCTION cme_generator.cme_increment_example_usage(example_ids BIGINT[])
-RETURNS VOID
-LANGUAGE sql
-SECURITY DEFINER
-SET search_path = cme_generator
-AS $$
-  UPDATE cme_generator.cme_examples
-  SET vezes_usado = vezes_usado + 1,
-      atualizado_em = NOW()
-  WHERE id = ANY(example_ids);
-$$;
-
-GRANT EXECUTE ON FUNCTION cme_generator.cme_increment_example_usage(BIGINT[]) TO anon, authenticated;
-
 NOTIFY pgrst, 'reload schema';
 
 -- ── Progetti CME (stato di lavoro: elementi, risultati, override) ──
@@ -159,7 +120,6 @@ GRANT ALL ON ALL SEQUENCES IN SCHEMA cme_generator TO anon, authenticated, servi
 ALTER TABLE cme_generator.cme_prezzarios      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cme_generator.cme_prezzario_voci  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cme_generator.cme_config          ENABLE ROW LEVEL SECURITY;
-ALTER TABLE cme_generator.cme_examples        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cme_generator.cme_projects        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cme_generator.cme_chat_conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cme_generator.cme_chat_messages      ENABLE ROW LEVEL SECURITY;
@@ -167,7 +127,6 @@ ALTER TABLE cme_generator.cme_chat_messages      ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "cme_prezzarios_open"  ON cme_generator.cme_prezzarios;
 DROP POLICY IF EXISTS "cme_voci_open"        ON cme_generator.cme_prezzario_voci;
 DROP POLICY IF EXISTS "cme_config_open"      ON cme_generator.cme_config;
-DROP POLICY IF EXISTS "cme_examples_open"    ON cme_generator.cme_examples;
 DROP POLICY IF EXISTS "cme_projects_open"    ON cme_generator.cme_projects;
 DROP POLICY IF EXISTS "cme_chat_conv_open"   ON cme_generator.cme_chat_conversations;
 DROP POLICY IF EXISTS "cme_chat_msg_open"    ON cme_generator.cme_chat_messages;
@@ -177,8 +136,6 @@ CREATE POLICY "cme_prezzarios_open" ON cme_generator.cme_prezzarios
 CREATE POLICY "cme_voci_open" ON cme_generator.cme_prezzario_voci
   FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "cme_config_open" ON cme_generator.cme_config
-  FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "cme_examples_open" ON cme_generator.cme_examples
   FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "cme_projects_open" ON cme_generator.cme_projects
   FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);

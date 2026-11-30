@@ -193,8 +193,8 @@ export const AnalisiPrezziView: React.FC = () => {
         <NvpBuilderModal
           elemento={{
             descricao: editing.descrizioni[0], descrizioneElemento: `${editing.codice} — ${editing.descrizioni[0]}`,
-            edificio: `${editing.entries.length} element${editing.entries.length === 1 ? 'o' : 'i'}`, edifcio: '', livello: 'analisi condivisa',
-          } as any}
+            edificio: `${editing.entries.length} element${editing.entries.length === 1 ? 'o' : 'i'}`, livello: 'analisi condivisa',
+          }}
           initialNvpDetails={referenceDetails(editing)}
           onConfirm={(_valore, fonte, details) => confirmEdit(editing, details, fonte)}
           onSkip={() => setEditing(null)}

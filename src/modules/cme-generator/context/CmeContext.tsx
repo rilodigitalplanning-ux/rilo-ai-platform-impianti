@@ -3,8 +3,11 @@
 // Global state for the CME Generator module
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { createContext, useContext, useReducer, useCallback, useMemo, useEffect } from 'react';
-import type { Elemento, ResultadoItem, CmeState, ChatMessage, AgentMessage } from '../types';
+import type { Elemento, ResultadoItem, CmeState, ChatMessage, AgentMessage, SavedState } from '../types';
 import { resolveHierarchy, type HierarchyItem } from '../lib/hierarchy';
+
+/** Progetto salvato: id/nome + stato serializzato (le Map sono array di coppie) */
+export type LoadProjectPayload = { id: string; name: string } & SavedState;
 
 type Action =
   | { type: 'SET_ELEMENTOS'; payload: Elemento[] }
@@ -15,7 +18,7 @@ type Action =
   | { type: 'ADD_CHAT_MSG'; payload: { id: string; msg: ChatMessage } }
   | { type: 'SET_RAW_BIM_OFF_DATA'; payload: any[][] | undefined }
   | { type: 'SET_PROJECT_ID'; payload: { id: string; name: string } | null }
-  | { type: 'LOAD_PROJECT'; payload: any }
+  | { type: 'LOAD_PROJECT'; payload: LoadProjectPayload }
   | { type: 'APPLY_CHANGES'; payload: { upsert: ResultadoItem[]; remove: string[]; label?: string } }
   | { type: 'IMPORT_PROJECT'; payload: { name: string; resultados: ResultadoItem[]; hierarchy?: HierarchyItem[] } }
   | { type: 'MARK_SAVED' }

@@ -1,3 +1,4 @@
+import { SKIPPED_NVP } from '../services/pricing';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { X, FileSpreadsheet, Loader2, AlertTriangle, Plus } from 'lucide-react';
@@ -123,7 +124,7 @@ export const AddModelDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =
       <NvpBuilderModal
         elemento={nvpAsk.elemento}
         onConfirm={(valoreUnitario, originePrezzo, nvpDetails) => { nvpAsk.resolve({ valoreUnitario, originePrezzo, nvpDetails }); setNvpAsk(null); }}
-        onSkip={() => { nvpAsk.resolve({ valoreUnitario: 0, originePrezzo: 'NVP — Non indicato', nvpDetails: null }); setNvpAsk(null); }}
+        onSkip={() => { nvpAsk.resolve({ ...SKIPPED_NVP }); setNvpAsk(null); }}
       />
     );
   }

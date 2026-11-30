@@ -1,4 +1,5 @@
 import type { HierarchyItem } from './lib/hierarchy';
+import type { NvpDetails } from './services/pricing';
 // ─────────────────────────────────────────────────────────────────────────────
 // src/modules/cmeGenerator/types.ts
 // Domain types for the CME Generator module
@@ -57,7 +58,7 @@ export interface SubItem {
   prezzarioId?: number;
   prezzarioNome?: string;
   /** Analisi NVP, solo per sottovoci NVP di elementi compositi */
-  nvpDetails?: any;
+  nvpDetails?: NvpDetails | null;
 }
 
 export interface ResultadoItem {
@@ -78,7 +79,7 @@ export interface ResultadoItem {
   notes?: string;
   bimStatus?: 'BIM ON' | 'BIM OFF';
   tariffaOriginal?: string;
-  nvpDetails?: any;
+  nvpDetails?: NvpDetails | null;
   tipoImpianto?: string;
   wbs4?: string;
   /** Percorso WBS completo (N livelli); edificio/livello/zona/wbs4 ne sono i primi 4 */
@@ -146,3 +147,13 @@ export interface ChatMessage {
   timestamp: string;
 }
 
+
+/** Stato del progetto come salvato nel database: le Map sono serializzate come array di coppie */
+export interface SavedState {
+  elementos?: Elemento[];
+  resultados?: [string, ResultadoItem][];
+  overrides?: [string, Partial<ResultadoItem>][];
+  rawBimOffData?: any[][];
+  agentChat?: AgentMessage[];
+  hierarchy?: HierarchyItem[];
+}

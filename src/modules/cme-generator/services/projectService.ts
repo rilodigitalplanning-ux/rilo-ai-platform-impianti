@@ -1,11 +1,11 @@
 import { supabase } from '../lib/supabase';
 import { getCurrentUser } from '../lib/currentUser';
-import type { CmeState } from '../types';
+import type { CmeState, SavedState } from '../types';
 
 export interface CmeProject {
   id: string;
   name: string;
-  state: Partial<CmeState>;
+  state: SavedState;
   created_at: string;
   updated_at: string;
   user_id: string;
@@ -43,7 +43,7 @@ export async function saveProject(name: string, state: Partial<CmeState>, id?: s
   const user = getCurrentUser();
 
   // We need to serialize the Maps in CmeState to Arrays/Objects for JSON storage
-  const serializedState = {
+  const serializedState: SavedState = {
     elementos: state.elementos || [],
     resultados: state.resultados ? Array.from(state.resultados.entries()) : [],
     overrides: state.overrides ? Array.from(state.overrides.entries()) : [],
