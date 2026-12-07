@@ -38,7 +38,7 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
   useBackGuard(guard, computoOpen);
   const [agentOpen, setAgentOpen] = useState(false);
   const goModules = () => guard(() => navigate('/'));
-  const hasProject = state.resultados.size > 0;
+  const hasProject = state.resultados.size > 0 || !!state.projectName;
   const unsaved = state.dirty || !state.projectId;
 
   return (

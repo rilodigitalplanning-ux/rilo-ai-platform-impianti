@@ -1,9 +1,9 @@
 // src/modules/cmeGenerator/pages/ResultsView.tsx
-import { activeItems, labelOf } from '../lib/hierarchy';
+import { activeItems, dimensionValue, labelOf } from '../lib/hierarchy';
 import { allGroupKeys, buildLedgerRows } from '../lib/ledger';
 import { eur } from '../lib/format';
-import { useState, useMemo } from 'react';
-import { Download, Search, ChevronDown, FileSpreadsheet, FileCode2, Layers, Pencil, Trash2, Repeat, Hash, ChevronsUpDown } from 'lucide-react';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { Download, Search, FilePlus2, ChevronDown, FileSpreadsheet, FileCode2, Layers, Pencil, Trash2, Repeat, Hash, ChevronsUpDown, FolderInput, MessageSquare, SquarePen } from 'lucide-react';
 import { useCme } from '../context/CmeContext';
 import { useApp } from '../context/AppContext';
 import { exportExcel } from '../services/excelExporter';
@@ -19,6 +19,8 @@ import { NvpBuilderModal } from '../components/NvpBuilderModal';
 import { buildNvpResult } from '../services/claudeService';
 import { ContextMenu, type MenuItem } from '../components/ContextMenu';
 import { ReplaceVoceDialog } from '../components/ReplaceVoceDialog';
+import { ElementDialog } from '../components/ElementDialog';
+import { MoveVoceDialog } from '../components/MoveVoceDialog';
 import { elementKey, groupVoci, recomputeResult, subKey, type Changes, type VoceRow } from '../services/pricing';
 import { toNumber } from '../services/cmeSheet';
 import type { ResultadoItem, StatusItem } from '../types';
@@ -45,6 +47,24 @@ export function ResultsView({ onSelectElement }: ResultsViewProps) {
   const [hiddenVoci, setHiddenVoci] = useState<Set<string>>(new Set());
   const toggleVoci = (id: string) => setHiddenVoci(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const [editingNvpId, setEditingNvpId] = useState<string | null>(null);
+  // selezione degli elementi (clic; Ctrl/Cmd + clic aggiunge o toglie; Maiusc + clic seleziona un intervallo)
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const anchor = useRef<string | null>(null);
+  const [moving, setMoving] = useState<string[] | null>(null);
+  // elemento aperto in modifica (nome, quantità e voci agganciate)
+  const [editingElementId, setEditingElementId] = useState<string | null>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key === 'Escape' && !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) setSelected(new Set());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  // inserimento di una nuova voce: livelli precompilati dalla riga su cui si è cliccato
+  const [inserting, setInserting] = useState<{ defaults?: Record<string, string> } | null>(null);
+  const defaultsOf = (r: ResultadoItem, upTo = Infinity) =>
+    Object.fromEntries(activeItems(hierarchy).slice(0, upTo).map(l => [l.id, dimensionValue(r, l.id)]).filter(([, v]) => v));
 
   // Modifiche dirette al computo: ognuna è annullabile con Ctrl+Z
   const applyChanges = (changes: Changes, label: string) => {
@@ -63,31 +83,65 @@ export function ResultsView({ onSelectElement }: ResultsViewProps) {
 Puoi annullare con Ctrl+Z.`)) return;
     applyChanges({ upsert: [], remove: ids }, ids.length === 1 ? `Elemento eliminato: ${what}` : `${ids.length} elementi eliminati (${what})`);
   };
+  const onRowClick = (e: React.MouseEvent, id: string) => {
+    if (e.shiftKey && anchor.current) {
+      const a = orderedIds.indexOf(anchor.current), b = orderedIds.indexOf(id);
+      if (a >= 0 && b >= 0) {
+        const range = orderedIds.slice(Math.min(a, b), Math.max(a, b) + 1);
+        setSelected(prev => new Set(e.ctrlKey || e.metaKey ? [...prev, ...range] : range));
+        return;
+      }
+    }
+    anchor.current = id;
+    if (e.ctrlKey || e.metaKey) setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+    else setSelected(new Set([id]));
+  };
   const openItemMenu = (e: React.MouseEvent, r: ResultadoItem) => {
     e.preventDefault();
+    // clic destro su una riga non selezionata: diventa la selezione; su una selezionata: il menu vale per tutte
+    const live = new Set(results.map(x => x.idElemento));
+    const group = [...selected].filter(id => live.has(id));
+    if (!selected.has(r.idElemento)) { setSelected(new Set([r.idElemento])); anchor.current = r.idElemento; }
+    else if (group.length > 1) {
+      setMenu({ x: e.clientX, y: e.clientY, items: [
+        { header: true, label: `${group.length} elementi selezionati` },
+        { label: 'Cambia posizione…', icon: <FolderInput size={13} />, onClick: () => setMoving(group) },
+        { label: `Elimina ${group.length} elementi`, icon: <Trash2 size={13} />, danger: true, onClick: () => {
+          if (window.confirm(`Eliminare ${group.length} elementi selezionati dal computo?\n\nPuoi annullare con Ctrl+Z.`)) {
+            applyChanges({ upsert: [], remove: group }, `${group.length} elementi eliminati`);
+            setSelected(new Set());
+          }
+        } },
+      ] });
+      return;
+    }
     const keys = (r.subItems.length === 0 ? [elementKey(r)] : r.subItems.map(sub => subKey(r, sub)));
     const all = groupVoci(results);
     const items: MenuItem[] = [
       { header: true, label: r.descrizioneElemento },
       { label: 'Modifica quantità', icon: <Hash size={13} />, onClick: () => setEditingQty({ id: r.idElemento, draft: String(r.quantitaElemento).replace('.', ',') }) },
+      { label: 'Modifica gruppo…', icon: <SquarePen size={13} />, onClick: () => setEditingElementId(r.idElemento) },
     ];
-    [...new Set(keys)].forEach(k => {
-      const row = all.find(v => v.key === k);
-      if (!row) return;
-      items.push({
-        label: keys.length > 1 ? `Sostituisci voce ${row.codice || row.descrizione.slice(0, 24)}…` : 'Sostituisci voce…',
-        icon: <Repeat size={13} />, onClick: () => setReplaceTarget({ row, scopeId: r.idElemento }),
-      });
-    });
+    // più voci: si gestiscono tutte da "Modifica gruppo"; con una sola voce resta la sostituzione rapida
+    const uniqueKeys = [...new Set(keys)];
+    if (uniqueKeys.length === 1) {
+      const row = all.find(v => v.key === uniqueKeys[0]);
+      if (row) items.push({ label: 'Sostituisci voce…', icon: <Repeat size={13} />, onClick: () => setReplaceTarget({ row, scopeId: r.idElemento }) });
+    }
+    items.push({ label: 'Cambia posizione…', icon: <FolderInput size={13} />, onClick: () => setMoving([r.idElemento]) });
+    items.push({ label: 'Inserisci voce qui…', icon: <FilePlus2 size={13} />, onClick: () => setInserting({ defaults: defaultsOf(r) }) });
     if (r.status === 'NVP') items.push({ label: 'Modifica NVP…', icon: <Pencil size={13} />, onClick: () => setEditingNvpId(r.idElemento) });
+    items.push({ label: "Parla con l'IA", icon: <MessageSquare size={13} />, onClick: () => onSelectElement(r.idElemento) });
     items.push({ label: 'Elimina elemento', icon: <Trash2 size={13} />, danger: true, onClick: () => askDelete([r.idElemento], r.descrizioneElemento) });
     setMenu({ x: e.clientX, y: e.clientY, items });
   };
-  const openGroupMenu = (e: React.MouseEvent, g: { key: string; label: string; level: string; count: number; open: boolean; ids: string[] }) => {
+  const openGroupMenu = (e: React.MouseEvent, g: { key: string; label: string; level: string; depth: number; count: number; open: boolean; ids: string[] }) => {
     e.preventDefault();
     setMenu({ x: e.clientX, y: e.clientY, items: [
       { header: true, label: `${g.level}: ${g.label} · ${g.count} elementi` },
       { label: g.open ? 'Comprimi' : 'Espandi', icon: <ChevronsUpDown size={13} />, onClick: () => toggleGroup(g.key) },
+      { label: `Inserisci voce in "${g.label}"…`, icon: <FilePlus2 size={13} />, onClick: () => { const first = results.find(x => x.idElemento === g.ids[0]); setInserting({ defaults: first ? defaultsOf(first, g.depth + 1) : undefined }); } },
+      { label: `Cambia posizione dei suoi ${g.count} elementi…`, icon: <FolderInput size={13} />, onClick: () => setMoving(g.ids) },
       { label: `Elimina "${g.label}" e i suoi ${g.count} elementi`, icon: <Trash2 size={13} />, danger: true, onClick: () => askDelete(g.ids, `${g.level} "${g.label}"`) },
     ] });
   };
@@ -110,7 +164,7 @@ Puoi annullare con Ctrl+Z.`)) return;
     if (!confirmNvpOk()) return;
     try {
       const name = state.projectName || 'Computo Metrico';
-      const out = buildXpwe(results, { projectName: name, fileName: `${name}.xpwe`, hierarchy });
+      const out = buildXpwe(results, { projectName: name, fileName: `${name}.xpwe`, hierarchy, settings: state.settings });
       const url = URL.createObjectURL(new Blob([out.xml], { type: 'application/xml;charset=utf-8' }));
       const a = document.createElement('a');
       a.href = url;
@@ -168,6 +222,7 @@ Puoi annullare con Ctrl+Z.`)) return;
 
   const maxTotal = useMemo(() => Math.max(1, ...filtered.map(r => r.total)), [filtered]);
   const rows = useMemo(() => buildLedgerRows(filtered, cols, collapsed), [filtered, cols, collapsed]);
+  const orderedIds = useMemo(() => rows.flatMap(r => (r.kind === 'item' ? [r.result.idElemento] : [])), [rows]);
   const toggleGroup = (key: string) => setCollapsed(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
   const nStatus = (s: StatusItem) => results.filter(r => r.status === s).length;
 
@@ -194,6 +249,9 @@ Puoi annullare con Ctrl+Z.`)) return;
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2">
+          <button onClick={() => setInserting({})} className={toolBtn} title="Inserisci una nuova voce di prezzario o una NVP nel computo">
+            <FilePlus2 size={13} /> Inserisci voce
+          </button>
           <button onClick={() => setAddModelOpen(true)} className={toolBtn} title="Unisci un altro modello Revit (es. FM, LUCE) a questo computo">
             <Layers size={13} /> Aggiungi modello
           </button>
@@ -280,14 +338,23 @@ Puoi annullare con Ctrl+Z.`)) return;
           <div className="flex-1 overflow-auto">
             <LedgerTable
               rows={rows} maxTotal={maxTotal} hiddenVoci={hiddenVoci} editingQty={editingQty}
-              onSelectElement={onSelectElement} onToggleGroup={toggleGroup} onToggleVoci={toggleVoci}
+              selected={selected} onRowClick={onRowClick} onToggleGroup={toggleGroup} onToggleVoci={toggleVoci}
               onGroupMenu={openGroupMenu} onItemMenu={openItemMenu} onEditQty={setEditingQty}
-              onCommitQty={commitQty} onEditNvp={setEditingNvpId}
+              onCommitQty={commitQty} onEditNvp={setEditingNvpId} empty={results.length === 0}
             />
           </div>
 
           <div className="shrink-0 flex items-center justify-between px-4 py-1.5 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0E1522] text-[12px] text-slate-500 dark:text-slate-400">
-            <span>{filtered.length.toLocaleString('it-IT')} elementi{filtered.length !== results.length ? ` su ${results.length.toLocaleString('it-IT')}` : ''}</span>
+            <span className="flex items-center gap-3">
+              <span>{filtered.length.toLocaleString('it-IT')} elementi{filtered.length !== results.length ? ` su ${results.length.toLocaleString('it-IT')}` : ''}</span>
+              {selected.size > 0 && (
+                <span className="flex items-center gap-2 border-l border-slate-300 pl-3 dark:border-white/15">
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">{selected.size} selezionat{selected.size === 1 ? 'o' : 'i'}</span>
+                  <button onClick={() => setMoving([...selected])} className="underline underline-offset-2 hover:text-slate-900 dark:hover:text-white">Cambia posizione</button>
+                  <button onClick={() => setSelected(new Set())} className="underline underline-offset-2 hover:text-slate-900 dark:hover:text-white">Deseleziona</button>
+                </span>
+              )}
+            </span>
             <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">Totale {eur(grandTotal)}</span>
           </div>
         </div>
@@ -310,6 +377,26 @@ Puoi annullare con Ctrl+Z.`)) return;
             applyChanges(changes, `Voce sostituita in ${changes.upsert.length} element${changes.upsert.length === 1 ? 'o' : 'i'}${scope === 'one' ? '' : ' (tutte le voci uguali)'}`);
             setReplaceTarget(null);
           }}
+        />
+      )}
+      {editingElementId && results.find(x => x.idElemento === editingElementId) && (
+        <ElementDialog
+          mode="edit" element={results.find(x => x.idElemento === editingElementId)!}
+          onClose={() => setEditingElementId(null)}
+          onApply={(changes, label) => { applyChanges(changes, label ?? 'Gruppo modificato'); setEditingElementId(null); }}
+        />
+      )}
+      {inserting && (
+        <ElementDialog
+          defaults={inserting.defaults}
+          onClose={() => setInserting(null)}
+          onApply={changes => { applyChanges(changes, 'Voce inserita nel computo'); setInserting(null); }}
+        />
+      )}
+      {moving && (
+        <MoveVoceDialog
+          ids={moving} onClose={() => setMoving(null)}
+          onApply={changes => { applyChanges(changes, `Posizione modificata: ${changes.upsert.length} element${changes.upsert.length === 1 ? 'o' : 'i'}`); setMoving(null); }}
         />
       )}
       {addModelOpen && <AddModelDialog onClose={() => setAddModelOpen(false)} />}

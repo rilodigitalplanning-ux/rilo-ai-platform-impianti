@@ -2,16 +2,17 @@
 // o aprirne uno già salvato, e viene portato nella sezione giusta.
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { FilePlus2, FolderOpen, ArrowRight } from 'lucide-react';
+import { FilePlus2, FileText, FolderOpen, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { listProjects } from '../services/projectService';
 
 interface WelcomeViewProps {
   onNew: () => void;
+  onNewEmpty: () => void;
   onOpen: () => void;
 }
 
-export function WelcomeView({ onNew, onOpen }: WelcomeViewProps) {
+export function WelcomeView({ onNew, onNewEmpty, onOpen }: WelcomeViewProps) {
   const { moduleTheme } = useApp();
   const [saved, setSaved] = useState<number | null>(null);
 
@@ -28,6 +29,11 @@ export function WelcomeView({ onNew, onOpen }: WelcomeViewProps) {
       action: 'Inizia', onClick: onNew, primary: true,
     },
     {
+      id: 'empty', icon: <FileText size={26} />, title: 'Computo vuoto',
+      text: 'Parti da zero, senza file: aggiungi a mano le voci di prezzario o le nuove voci prezzo.',
+      action: 'Crea', onClick: onNewEmpty, primary: false,
+    },
+    {
       id: 'open', icon: <FolderOpen size={26} />, title: 'Apri un computo esistente',
       text: saved === null ? 'Riprendi un computo salvato e continua a lavorarci.'
         : saved === 0 ? 'Nessun computo salvato per ora.'
@@ -41,7 +47,7 @@ export function WelcomeView({ onNew, onOpen }: WelcomeViewProps) {
       <div className="w-full max-w-3xl">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Cosa vuoi fare?</h1>
         <p className="mt-1 mb-6 text-sm text-slate-500 dark:text-slate-400">Scegli come iniziare: potrai sempre cambiare sezione dalla barra in alto.</p>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           {cards.map((c, i) => (
             <motion.button
               key={c.id}

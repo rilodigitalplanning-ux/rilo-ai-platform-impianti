@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { ResultadoItem, SubItem } from '../types';
 import {
   computeNvp, noleggiRows, recomputeResult, groupVoci, replaceVoce, deleteVoce, buildManualItem,
-  updateNvpElement, subKey, elementKey, nvpText, type NvpDetails, type VoceChoice,
+  updateNvpElement, buildCompositeItem, compositionItem, compositionOf, removeVoceFromElement, groupMembers, updateGroup, saveGroupAs, subFromChoice, subFromNvp, subKey, elementKey, nvpText, type NvpDetails, type VoceChoice,
 } from './pricing';
 
 const sub = (codice: string, valore: number, qc = 1, extra: Partial<SubItem> = {}): SubItem => ({
@@ -209,5 +209,99 @@ describe('descrizione della voce NVP', () => {
     const r = recomputeResult(res('N1', [], 1, { status: 'NVP', tariffaOriginal: 'NP.01', nvpDetails: { ...nvp, descrizione: 'Impianto a corpo completo' } }));
     const row = groupVoci([r]).find(v => v.kind === 'nvp')!;
     expect(row.descrizione).toBe('Impianto a corpo completo');
+  });
+});
+
+describe('buildManualItem con percorso WBS', () => {
+  it('colloca la voce nel percorso e nella categoria scelti', () => {
+    const r = buildManualItem({
+      descrizione: 'Quadro aggiuntivo', um: 'cad', quantita: 2, wbs: ['Residence', 'P1', 'Zona A'], categoria: 'Quadri', replacement: { kind: 'voce', voce: voceB },
+    });
+    expect(r.wbs).toEqual(['Residence', 'P1', 'Zona A']);
+    expect([r.edificio, r.livello, r.zona, r.categoria]).toEqual(['Residence', 'P1', 'Zona A', 'Quadri']);
+    expect(r.total).toBe(40);
+  });
+});
+
+describe('elementi composti', () => {
+  const lines = () => [subFromChoice(voceB, 2), subFromChoice({ ...voceB, codice: 'B.2', valore: 5 }, 4)];
+
+  it('crea un elemento con piu voci: prezzo = somma(valore x quantita per unita)', () => {
+    const r = buildCompositeItem({ descrizione: 'Rack', um: 'UN', quantita: 3, wbs: ['Ed A'], categoria: 'Cablaggio', subs: lines() });
+    expect(r.subItems).toHaveLength(2);
+    expect(r.valoreUnitario).toBe(60);   // 20x2 + 5x4
+    expect(r.total).toBe(180);
+    expect([r.edificio, r.categoria, r.status]).toEqual(['Ed A', 'Cablaggio', 'OK']);
+  });
+
+  it('una sola NVP con quantita 1 resta una NVP dell intero elemento', () => {
+    const r = buildCompositeItem({ descrizione: 'Quadro', um: 'cad', quantita: 2, categoria: 'Quadri', subs: [subFromNvp({ fonte: 'Prev', details: nvp }, 'Quadro')] });
+    expect(r.status).toBe('NVP');
+    expect(r.subItems).toHaveLength(0);
+    expect(r.categoria).toBe('Quadri');
+    expect(r.total).toBeCloseTo(2 * r.valoreUnitario, 2);
+  });
+
+  it('modifica di un elemento: cambia quantita di una voce e ricalcola', () => {
+    const r = buildCompositeItem({ descrizione: 'Rack', um: 'UN', quantita: 1, subs: lines() });
+    const subs = compositionOf(r).map((s, i) => (i === 1 ? { ...s, quantitaComposizione: 10 } : s));
+    const next = compositionItem(r, { descrizione: 'Rack 2', um: 'UN', quantita: 2, subs });
+    expect(next.descrizioneElemento).toBe('Rack 2');
+    expect(next.valoreUnitario).toBe(90);   // 20x2 + 5x10
+    expect(next.total).toBe(180);
+  });
+
+  it('compositionOf di una NVP intera restituisce una voce NVP', () => {
+    const r = buildManualItem({ descrizione: 'Q', um: 'cad', quantita: 1, replacement: { kind: 'nvp', valoreUnitario: 100, fonte: 'F', nvpDetails: nvp } });
+    expect(compositionOf(r)).toHaveLength(1);
+    expect(compositionOf(r)[0].nvpDetails).toBeTruthy();
+  });
+
+  it('removeVoceFromElement toglie una sola voce da un solo elemento', () => {
+    const a = buildCompositeItem({ descrizione: 'A', um: 'UN', quantita: 1, subs: lines() });
+    const b = buildCompositeItem({ descrizione: 'B', um: 'UN', quantita: 1, subs: lines() });
+    const ch = removeVoceFromElement(a, subKey(a, a.subItems[0]));
+    expect(ch.remove).toEqual([]);
+    expect(ch.upsert[0].subItems).toHaveLength(1);
+    expect(ch.upsert[0].valoreUnitario).toBe(20);   // resta 5x4
+    expect(b.subItems).toHaveLength(2);              // l altro elemento non cambia
+  });
+
+  it('togliendo l ultima voce l elemento viene eliminato', () => {
+    const a = buildCompositeItem({ descrizione: 'A', um: 'UN', quantita: 1, subs: [subFromChoice(voceB)] });
+    expect(removeVoceFromElement(a, subKey(a, a.subItems[0])).remove).toEqual([a.idElemento]);
+  });
+});
+
+describe('gruppi con lo stesso codice', () => {
+  const mk = (id: string, qty: number, code: string, name = 'Rack', subs = [subFromChoice(voceB, 1)]) =>
+    ({ ...buildCompositeItem({ descrizione: name, um: 'UN', quantita: qty, tariffa: code, subs }), idElemento: id });
+  const all = () => [mk('a', 1, 'RACK-01'), mk('b', 4, 'rack-01 ', 'rack'), mk('c', 2, 'ALTRO'), mk('d', 1, ''), mk('e', 1, 'RACK-01', 'Altro rack')];
+
+  it('i membri hanno lo stesso codice e la stessa descrizione (senza maiuscole ne spazi)', () => {
+    const r = all();
+    expect(groupMembers(r, r[0]).map(x => x.idElemento)).toEqual(['a', 'b']);
+    expect(groupMembers(r, r[3]).map(x => x.idElemento)).toEqual(['d']);   // senza codice: solo se stesso
+    expect(groupMembers(r, r[4]).map(x => x.idElemento)).toEqual(['e']);   // stesso codice ma gruppo diverso
+  });
+
+  it('aggiorna le voci di tutti i membri senza toccare quantita e nome', () => {
+    const r = all();
+    const subs = [subFromChoice(voceB, 2), subFromChoice({ ...voceB, codice: 'B.2', valore: 5 }, 4)];
+    const ch = updateGroup(groupMembers(r, r[0]), subs);
+    expect(ch.upsert.map(x => x.idElemento)).toEqual(['a', 'b']);
+    expect(ch.upsert.map(x => x.valoreUnitario)).toEqual([60, 60]);
+    expect(ch.upsert.map(x => x.total)).toEqual([60, 240]);   // quantita 1 e 4
+    expect(ch.upsert[1].descrizioneElemento).toBe('rack');
+  });
+
+  it('salva come: solo l elemento scelto passa al nuovo codice', () => {
+    const r = all();
+    const ch = saveGroupAs(r[0], [subFromChoice(voceB, 3)], 'RACK-01-B', 'Rack speciale');
+    expect(ch.upsert).toHaveLength(1);
+    expect(ch.upsert[0].tariffaOriginal).toBe('RACK-01-B');
+    expect(ch.upsert[0].descrizioneElemento).toBe('Rack speciale');
+    expect(ch.upsert[0].valoreUnitario).toBe(60);
+    expect(groupMembers([ch.upsert[0], r[1]], ch.upsert[0])).toHaveLength(1);   // non e piu nel gruppo di b
   });
 });

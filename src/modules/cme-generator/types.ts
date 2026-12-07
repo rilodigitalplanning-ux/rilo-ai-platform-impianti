@@ -121,7 +121,21 @@ export interface Snapshot {
   overrides: Map<string, Partial<ResultadoItem>>;
 }
 
+/** Impostazioni del computo: dati di testata, spese predefinite delle NVP e alternative per livello */
+export interface ComputoSettings {
+  committente?: string;
+  /** Descrizione dell'opera (in PriMus: "Oggetto") */
+  descrizione?: string;
+  /** Percentuali predefinite per ogni nuova NVP */
+  spese?: { trasporti: number; speseGenerali: number; utili: number };
+  /** Numero minimo di livelli WBS del computo */
+  livelliWbs?: number;
+  /** Valori ammessi per ogni livello (id del livello → alternative), proposti quando si inserisce una voce */
+  alternative?: Record<string, string[]>;
+}
+
 export interface CmeState {
+  settings?: ComputoSettings;
   /** Gerarchia di voce del progetto (ordine, nomi e attivazione dei livelli); assente = predefinita */
   hierarchy?: HierarchyItem[];
   /** Conversazione con l'assistente IA del progetto (salvata con il progetto) */
@@ -156,4 +170,5 @@ export interface SavedState {
   rawBimOffData?: any[][];
   agentChat?: AgentMessage[];
   hierarchy?: HierarchyItem[];
+  settings?: ComputoSettings;
 }

@@ -7,16 +7,19 @@ import { ElencoPrezziView } from './components/views/ElencoPrezziView';
 import { AnalisiPrezziView } from './components/views/AnalisiPrezziView';
 import { PrezzariView } from './components/views/PrezzariView';
 import { WelcomeView } from './pages/WelcomeView';
+import { useNewEmptyComputo } from './hooks/useNewEmptyComputo';
 import { ConsultaBdView } from './components/views/ConsultaBdView';
 
 function CmeGeneratorInner() {
   const { activeTab, setActiveTab, setComputoView, showWelcome } = useApp();
+  const createEmpty = useNewEmptyComputo();
 
   return (
     <MainLayout>
       {showWelcome && (
         <WelcomeView
           onNew={() => { setComputoView('setup'); setActiveTab('computo'); }}
+          onNewEmpty={() => { createEmpty(); setComputoView('config'); setActiveTab('computo'); }}
           onOpen={() => setActiveTab('banco-progetti')}
         />
       )}

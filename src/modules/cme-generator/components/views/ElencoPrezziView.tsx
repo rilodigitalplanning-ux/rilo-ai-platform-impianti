@@ -6,7 +6,7 @@ import { useCme } from '../../context/CmeContext';
 import { fmt, fmtQty } from '../../lib/format';
 import { EmptyProjectNotice } from '../EmptyProjectNotice';
 import { ReplaceVoceDialog } from '../ReplaceVoceDialog';
-import { AddItemDialog } from '../AddItemDialog';
+import { ElementDialog } from '../ElementDialog';
 import { matchesQuery } from '../../lib/search';
 import { groupVoci, deleteVoce, type VoceRow, type Changes } from '../../services/pricing';
 
@@ -31,7 +31,7 @@ export const ElencoPrezziView: React.FC = () => {
     );
   }, [rows, search, filter]);
 
-  if (state.resultados.size === 0) return <EmptyProjectNotice title="Elenco Prezzi" />;
+  if (state.resultados.size === 0 && !state.projectName) return <EmptyProjectNotice title="Elenco Prezzi" />;
 
   function apply(changes: Changes, message: string) {
     dispatch({ type: 'APPLY_CHANGES', payload: { ...changes, label: message } });
@@ -163,7 +163,7 @@ export const ElencoPrezziView: React.FC = () => {
         />
       )}
       {adding && (
-        <AddItemDialog
+        <ElementDialog
           onClose={() => setAdding(false)}
           onApply={changes => { apply(changes, 'Elemento aggiunto al computo.'); setAdding(false); }}
         />

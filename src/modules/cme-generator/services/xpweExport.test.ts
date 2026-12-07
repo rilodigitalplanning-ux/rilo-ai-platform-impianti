@@ -73,6 +73,24 @@ describe('buildXpwe', () => {
   });
 });
 
+describe('buildXpwe — impostazioni del computo', () => {
+  const settings = { committente: 'Comune di Roma & C.', descrizione: 'Impianti elettrici del nuovo edificio', spese: { trasporti: 3, speseGenerali: 12, utili: 8 } };
+  const xml = buildXpwe(items(), { projectName: 'Nome file', settings }).xml;
+  it('scrive committente e descrizione (Oggetto) nei dati generali', () => {
+    expect(xml).toContain('<Committente>Comune di Roma &amp; C.</Committente>');
+    expect(xml).toContain('<Oggetto>Impianti elettrici del nuovo edificio</Oggetto>');
+  });
+  it('senza impostazioni, Oggetto resta il nome e Committente è vuoto', () => {
+    const plain = buildXpwe(items(), { projectName: 'Nome file' }).xml;
+    expect(plain).toContain('<Oggetto>Nome file</Oggetto>');
+    expect(plain).toContain('<Committente/>');
+  });
+  it('usa le percentuali predefinite quando non ci sono NVP', () => {
+    const none = buildXpwe([res('a', { wbs: ['A'] })], { projectName: 'P', settings }).xml;
+    expect(none).toContain('<SpeseGenerali>12</SpeseGenerali><UtiliImpresa>8</UtiliImpresa>');
+  });
+});
+
 describe('buildXpwe — gerarchie', () => {
   it('non duplica la categoria se coincide con l\'ultimo livello WBS (progetti da PriMus)', () => {
     const r = res('a', { wbs: ['Via Roma', 'Distribuzione'], categoria: 'Distribuzione' });

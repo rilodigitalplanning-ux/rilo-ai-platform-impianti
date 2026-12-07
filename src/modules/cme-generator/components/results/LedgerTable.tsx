@@ -21,7 +21,9 @@ interface LedgerTableProps {
   maxTotal: number;
   hiddenVoci: Set<string>;
   editingQty: { id: string; draft: string } | null;
-  onSelectElement: (id: string) => void;
+  /** Elementi selezionati (Ctrl/Maiusc + clic per selezionarne più di uno) */
+  selected: Set<string>;
+  onRowClick: (e: React.MouseEvent, id: string) => void;
   onToggleGroup: (key: string) => void;
   onToggleVoci: (id: string) => void;
   onGroupMenu: (e: React.MouseEvent, g: GroupRow) => void;
@@ -29,10 +31,16 @@ interface LedgerTableProps {
   onEditQty: (q: { id: string; draft: string } | null) => void;
   onCommitQty: (r: ResultadoItem) => void;
   onEditNvp: (id: string) => void;
+  /** Il computo non ha ancora nessun elemento */
+  empty?: boolean;
 }
 
+const SEL_TONE = 'bg-sky-50 shadow-[inset_3px_0_0_#0F3460] dark:bg-sky-400/10 dark:shadow-[inset_3px_0_0_#38bdf8]';
+// Ctrl/Maiusc + clic selezionano più righe: non devono selezionare anche il testo
+const noTextSelect = (e: React.MouseEvent) => { if (e.shiftKey || e.ctrlKey || e.metaKey) e.preventDefault(); };
+
 /** Tabella del computo: gruppi gerarchici, elementi e relative voci di prezzario */
-export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, onSelectElement, onToggleGroup, onToggleVoci, onGroupMenu, onItemMenu, onEditQty, onCommitQty, onEditNvp }: LedgerTableProps) {
+export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, selected, onRowClick, onToggleGroup, onToggleVoci, onGroupMenu, onItemMenu, onEditQty, onCommitQty, onEditNvp, empty }: LedgerTableProps) {
   return (
           <div className="flex-1 overflow-auto">
             <table className="w-full text-[12px] border-collapse table-fixed min-w-[900px]">
@@ -73,8 +81,9 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, onSelectEl
                   const single = subs.length === 1 ? subs[0] : null;
                   const rowTone = r.status === 'NAO_ENCONTRADO' ? 'bg-red-50 dark:bg-red-500/10' : r.status === 'ALERT' ? 'bg-amber-50 dark:bg-amber-500/10' : '';
                   const pad = 16 + row.depth * 18;
+                  const isSel = selected.has(r.idElemento);
                   const out = [(
-                    <tr key={`i-${r.idElemento}`} onClick={() => onSelectElement(r.idElemento)} onContextMenu={e => onItemMenu(e, r)} className={`cursor-pointer border-t border-slate-100 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5 ${rowTone}`}>
+                    <tr key={`i-${r.idElemento}`} onClick={e => onRowClick(e, r.idElemento)} onMouseDown={noTextSelect} onContextMenu={e => onItemMenu(e, r)} aria-selected={isSel} className={`cursor-pointer border-t border-slate-100 dark:border-white/5 ${isSel ? SEL_TONE : `hover:bg-slate-50 dark:hover:bg-white/5 ${rowTone}`}`}>
                       <td className="py-1.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 truncate" style={{ paddingLeft: pad - 4 }}>
                         {subs.length > 0 ? (
                           <button
@@ -94,6 +103,7 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, onSelectEl
                             {r.bimStatus === 'BIM OFF' ? 'BIM OFF' : 'BIM ON'}
                           </span>
                           <ExpandableText text={r.descrizioneElemento} className="flex-1 font-medium" />
+                          {subs.length > 1 && r.tariffaOriginal && <span className="shrink-0 mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500" title="Codice del gruppo: gli elementi con lo stesso codice condividono le voci">{r.tariffaOriginal}</span>}
                         </div>
                         {r.status === 'NAO_ENCONTRADO' && r.notes && <ExpandableText text={r.notes} className="text-[11px] text-red-700 dark:text-red-300" />}
                       </td>
@@ -135,7 +145,7 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, onSelectEl
                     subs.forEach((sub, i) => {
                       const q = r.quantitaElemento * (sub.quantitaComposizione || 1);
                       out.push(
-                        <tr key={`s-${r.idElemento}-${i}`} onClick={() => onSelectElement(r.idElemento)} onContextMenu={e => onItemMenu(e, r)} className="cursor-pointer text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5">
+                        <tr key={`s-${r.idElemento}-${i}`} onClick={e => onRowClick(e, r.idElemento)} onMouseDown={noTextSelect} onContextMenu={e => onItemMenu(e, r)} className={`cursor-pointer text-slate-500 dark:text-slate-400 ${isSel ? SEL_TONE : 'hover:bg-slate-50 dark:hover:bg-white/5'}`}>
                           <td className="py-1 font-mono text-[11px] truncate" style={{ paddingLeft: pad + 14 }}>{sub.codicePrezzarioTarget || 'NVP'}</td>
                           <td className="py-1 pr-3"><ExpandableText text={`↳ ${nvpText(sub.nvpDetails, sub.descrizionePrezzarioTarget)}`} /></td>
                           <td className="py-1 text-right font-mono tabular-nums">{q.toLocaleString('it-IT', { maximumFractionDigits: 2 })}</td>
@@ -149,7 +159,7 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, onSelectEl
                   } else if (subs.length === 0 && r.status === 'NVP' && r.nvpDetails?.descrizione?.trim()) {
                     // NVP di un intero elemento: il testo della voce si mostra sotto, come per le altre voci
                     out.push(
-                      <tr key={`s-${r.idElemento}-nvp`} onClick={() => onSelectElement(r.idElemento)} onContextMenu={e => onItemMenu(e, r)} className="cursor-pointer text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5">
+                      <tr key={`s-${r.idElemento}-nvp`} onClick={e => onRowClick(e, r.idElemento)} onMouseDown={noTextSelect} onContextMenu={e => onItemMenu(e, r)} className={`cursor-pointer text-slate-500 dark:text-slate-400 ${isSel ? SEL_TONE : 'hover:bg-slate-50 dark:hover:bg-white/5'}`}>
                         <td className="py-1 font-mono text-[11px] truncate" style={{ paddingLeft: pad + 14 }}>{r.tariffaOriginal || 'NVP'}</td>
                         <td className="py-1 pr-3" colSpan={6}><ExpandableText text={`↳ ${r.nvpDetails.descrizione.trim()}`} /></td>
                       </tr>,
@@ -158,7 +168,7 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, onSelectEl
                   return out;
                 })}
                 {rows.length === 0 && (
-                  <tr><td colSpan={7} className="px-4 py-12 text-center text-slate-400">Nessun elemento corrisponde ai filtri.</td></tr>
+                  <tr><td colSpan={7} className="px-4 py-12 text-center text-slate-400">{empty ? 'Il computo è vuoto. Usa "Inserisci voce" per aggiungere la prima voce.' : 'Nessun elemento corrisponde ai filtri.'}</td></tr>
                 )}
               </tbody>
             </table>

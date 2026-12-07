@@ -10,7 +10,7 @@ interface Toast {
 export type AppTab = 'computo' | 'consulta-bd' | 'analisi-prezzi' | 'elenco-prezzi' | 'prezzari' | 'banco-progetti';
 
 // Passi del flusso "Computo Metrico" (la vista del computo in lavorazione)
-export type ComputoView = 'setup' | 'processing' | 'review' | 'results' | 'settings';
+export type ComputoView = 'setup' | 'processing' | 'review' | 'results' | 'settings' | 'config';
 
 interface AppContextType {
   darkMode: boolean;

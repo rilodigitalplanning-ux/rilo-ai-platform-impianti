@@ -35,7 +35,7 @@ export const AnalisiPrezziView: React.FC = () => {
     matchesQuery([g.codice, ...g.descrizioni], search),
   ), [groups, search, onlyMissing, onlyAlerts]);
 
-  if (state.resultados.size === 0) return <EmptyProjectNotice title="Analisi Prezzi" />;
+  if (state.resultados.size === 0 && !state.projectName) return <EmptyProjectNotice title="Analisi Prezzi" />;
 
   const nMissing = groups.filter(g => g.senzaAnalisi > 0).length;
   const issues = nvpIssues(getAllEffectiveResults(), groups);

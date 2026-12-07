@@ -8,6 +8,7 @@ import { motion } from 'motion/react';
 import { useCme } from '../context/CmeContext';
 import { useApp } from '../context/AppContext';
 import { SetupView } from './SetupView';
+import { ComputoSettingsView } from './ComputoSettingsView';
 import { ProcessingView } from './ProcessingView';
 import { ResultsView } from './ResultsView';
 import { ReviewView } from './ReviewView';
@@ -24,6 +25,7 @@ export function ComputoMetricoView() {
   // l'elaborazione termina in un callback creato prima dei risultati: serve lo stato più recente
   const stateRef = useRef(state);
   stateRef.current = state;
+  const hasProject = state.resultados.size > 0 || !!state.projectName;
   const [activeTab, setActiveTab] = useState<'results' | 'chat'>('results');
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
 
@@ -48,7 +50,7 @@ export function ComputoMetricoView() {
   const openSettings = () => { if (view !== 'settings') viewBeforeSettings.current = view; setView('settings'); };
   const closeSettings = () => {
     const back = viewBeforeSettings.current;
-    setView(back === 'settings' || back === 'processing' ? (state.resultados.size > 0 ? 'results' : 'setup') : back);
+    setView(back === 'settings' || back === 'processing' ? (hasProject ? 'results' : 'setup') : back);
   };
   useEffect(() => {
     if (view !== 'settings') return;
@@ -63,6 +65,7 @@ export function ComputoMetricoView() {
   }
 
   const NAV = [
+    { id: 'config',     label: 'Impostazioni computo' },
     { id: 'setup',      label: '1 · Caricamento' },
     { id: 'processing', label: '2 · Elaborazione' },
     { id: 'review',     label: '3 · Revisione' },
@@ -77,7 +80,7 @@ export function ComputoMetricoView() {
           {NAV.map(step => (
             <button key={step.id}
               onClick={() => {
-                if (step.id === 'results' && state.resultados.size === 0) return;
+                if (step.id === 'results' && !hasProject) return;
                 if (step.id !== 'processing') setView(step.id);
               }}
               className={`px-2.5 py-1 rounded text-[12px] font-semibold transition-colors
@@ -133,8 +136,13 @@ export function ComputoMetricoView() {
               prezzarioId={prezzarioId}
               setPrezzarioId={setPrezzarioId}
               onStartProcessing={() => setView('processing')}
+              onCreatedEmpty={() => setView('config')}
               onGoToSettings={openSettings}
             />
+          )}
+
+          {view === 'config' && (
+            <ComputoSettingsView onDone={() => setView(state.resultados.size > 0 || (state.projectName && state.elementos.length === 0) ? 'results' : 'setup')} />
           )}
 
           {view === 'processing' && (

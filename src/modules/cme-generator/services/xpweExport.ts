@@ -2,7 +2,7 @@
 //   Gerarchia PriMus (supercategorie > categorie > sottocategorie) = livelli WBS del progetto, con la
 //   categoria della scheda (CME_CATEGORIE) come ultimo livello (senza duplicarla se coincide con l'ultimo livello WBS).
 //   Ogni componente di una composizione diventa una voce di computo: riga di misura = quantità dell'elemento × fattore.
-import type { ResultadoItem } from '../types';
+import type { ResultadoItem, ComputoSettings } from '../types';
 import { defaultHierarchy, hierarchyPath, type HierarchyItem } from '../lib/hierarchy';
 import { round2, nvpText, type NvpDetails, type NvpRow } from './pricing';
 
@@ -54,7 +54,7 @@ function linesOf(r: ResultadoItem): Line[] {
 
 export function buildXpwe(
   results: ResultadoItem[],
-  opts: { projectName: string; fileName?: string; today?: Date; hierarchy?: HierarchyItem[] },
+  opts: { projectName: string; fileName?: string; today?: Date; hierarchy?: HierarchyItem[]; settings?: ComputoSettings },
 ): XpweExport {
   const config = opts.hierarchy ?? defaultHierarchy(results);
   const today = dmy(opts.today ?? new Date());
@@ -142,7 +142,7 @@ export function buildXpwe(
   if (skipped) warnings.push(`${skipped} element${skipped === 1 ? 'o' : 'i'} senza prezzo (NON TROVATO) non esportat${skipped === 1 ? 'o' : 'i'}.`);
   if (merged) warnings.push(`${merged} element${merged === 1 ? 'o ha' : 'i hanno'} più di ${MAX_LEVELS} livelli di gerarchia: i livelli in eccesso sono uniti nel terzo.`);
   const mode = (a: number[]) => (a.length ? [...a].sort((x, y) => a.filter(v => v === y).length - a.filter(v => v === x).length)[0] : undefined);
-  const sg = mode(percPercent.sg) ?? 15, ut = mode(percPercent.ut) ?? 10;
+  const sg = mode(percPercent.sg) ?? opts.settings?.spese?.speseGenerali ?? 15, ut = mode(percPercent.ut) ?? opts.settings?.spese?.utili ?? 10;
   if (new Set(percPercent.sg).size > 1 || new Set(percPercent.ut).size > 1) {
     warnings.push('Le NVP hanno percentuali di spese generali/utili diverse: PriMus ne usa una sola per tutto il documento (i prezzi esportati restano quelli calcolati).');
   }
@@ -182,7 +182,7 @@ export function buildXpwe(
     '<CopyRight>Rilo CME Generator</CopyRight><TipoDocumento>1</TipoDocumento><TipoFormato>XMLPwe</TipoFormato><Versione>5.04</Versione>' +
     `<SourceVersione>Rilo CME Generator</SourceVersione><SourceNome>Rilo CME Generator</SourceNome>${tag('FileNameDocumento', opts.fileName ?? opts.projectName)}<Fgs>131072</Fgs>` +
     '<PweDatiGenerali><PweDGProgetto><PweDGDatiGenerali><PercPrezzi>0</PercPrezzi><Comune/><Provincia/>' +
-    `${tag('Oggetto', opts.projectName)}<Committente/><Impresa/><ParteOpera/></PweDGDatiGenerali></PweDGProgetto>` +
+    `${tag('Oggetto', opts.settings?.descrizione?.trim() || opts.projectName)}${tag('Committente', opts.settings?.committente?.trim() ?? '')}<Impresa/><ParteOpera/></PweDGDatiGenerali></PweDGProgetto>` +
     `<PweDGCapitoliCategorie><PweDGSuperCategorie>${catItems(levelIds[0], 'DGSuperCategorieItem')}</PweDGSuperCategorie>` +
     `<PweDGCategorie>${catItems(levelIds[1], 'DGCategorieItem')}</PweDGCategorie>` +
     `<PweDGSubCategorie>${catItems(levelIds[2], 'DGSubCategorieItem')}</PweDGSubCategorie></PweDGCapitoliCategorie>` +

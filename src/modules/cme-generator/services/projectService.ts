@@ -50,6 +50,7 @@ export async function saveProject(name: string, state: Partial<CmeState>, id?: s
     rawBimOffData: state.rawBimOffData,
     agentChat: (state.agentChat || []).slice(-100),
     hierarchy: state.hierarchy,
+    settings: state.settings,
   };
 
   if (id) {

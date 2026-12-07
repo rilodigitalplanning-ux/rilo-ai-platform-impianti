@@ -3,7 +3,7 @@
 // Global state for the CME Generator module
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { createContext, useContext, useReducer, useCallback, useMemo, useEffect } from 'react';
-import type { Elemento, ResultadoItem, CmeState, ChatMessage, AgentMessage, SavedState } from '../types';
+import type { Elemento, ResultadoItem, CmeState, ChatMessage, AgentMessage, SavedState, ComputoSettings } from '../types';
 import { resolveHierarchy, type HierarchyItem } from '../lib/hierarchy';
 
 /** Progetto salvato: id/nome + stato serializzato (le Map sono array di coppie) */
@@ -20,7 +20,9 @@ type Action =
   | { type: 'SET_PROJECT_ID'; payload: { id: string; name: string } | null }
   | { type: 'LOAD_PROJECT'; payload: LoadProjectPayload }
   | { type: 'APPLY_CHANGES'; payload: { upsert: ResultadoItem[]; remove: string[]; label?: string } }
-  | { type: 'IMPORT_PROJECT'; payload: { name: string; resultados: ResultadoItem[]; hierarchy?: HierarchyItem[] } }
+  | { type: 'IMPORT_PROJECT'; payload: { name: string; resultados: ResultadoItem[]; hierarchy?: HierarchyItem[]; settings?: ComputoSettings } }
+  | { type: 'SET_SETTINGS'; payload: ComputoSettings }
+  | { type: 'RENAME_PROJECT'; payload: string }
   | { type: 'MARK_SAVED' }
   | { type: 'AGENT_ADD_MSG'; payload: AgentMessage }
   | { type: 'AGENT_CLEAR_CHAT' }
@@ -97,6 +99,7 @@ export function cmeReducer(state: CmeState, action: Action): CmeState {
         chatHistory: new Map(),
         agentChat: [],
         hierarchy: action.payload.hierarchy,
+        settings: action.payload.settings,
         undoStack: [],
         redoStack: [],
         projectId: null,
@@ -132,10 +135,14 @@ export function cmeReducer(state: CmeState, action: Action): CmeState {
       const cur = { label: snap.label, resultados: state.resultados, overrides: state.overrides };
       return { ...state, resultados: snap.resultados, overrides: snap.overrides, dirty: true, redoStack: stack.slice(0, -1), undoStack: [...(state.undoStack ?? []), cur] };
     }
+    case 'SET_SETTINGS':
+      return { ...state, settings: action.payload, dirty: true };
+    case 'RENAME_PROJECT':
+      return { ...state, projectName: action.payload, dirty: true };
     case 'MARK_SAVED':
       return { ...state, dirty: false };
     case 'RESET':
-      return { ...initialState, resultados: new Map(), overrides: new Map(), chatHistory: new Map(), rawBimOffData: undefined, hierarchy: undefined, agentChat: [], undoStack: [], redoStack: [] };
+      return { ...initialState, resultados: new Map(), overrides: new Map(), chatHistory: new Map(), rawBimOffData: undefined, hierarchy: undefined, settings: undefined, agentChat: [], undoStack: [], redoStack: [] };
     case 'SET_RAW_BIM_OFF_DATA':
       return { ...state, rawBimOffData: action.payload };
     case 'SET_PROJECT_ID':
@@ -149,6 +156,7 @@ export function cmeReducer(state: CmeState, action: Action): CmeState {
         rawBimOffData: action.payload.rawBimOffData,
         agentChat: action.payload.agentChat || [],
         hierarchy: action.payload.hierarchy,
+        settings: action.payload.settings,
         undoStack: [],
         redoStack: [],
         projectId: action.payload.id,
@@ -209,8 +217,8 @@ export function CmeProvider({ children }: { children: React.ReactNode }) {
   );
 
   const hierarchy = useMemo(
-    () => resolveHierarchy(state.hierarchy, getAllEffectiveResults()),
-    [state.hierarchy, getAllEffectiveResults],
+    () => resolveHierarchy(state.hierarchy, getAllEffectiveResults(), state.settings?.livelliWbs ?? 0),
+    [state.hierarchy, state.settings?.livelliWbs, getAllEffectiveResults],
   );
 
   return (

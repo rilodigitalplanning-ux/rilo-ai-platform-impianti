@@ -448,22 +448,30 @@ export interface ManualItemInput {
   descrizione: string;
   um: string;
   quantita: number;
-  edificio: string;
-  livello: string;
-  zona: string;
+  edificio?: string;
+  livello?: string;
+  zona?: string;
+  /** Percorso WBS completo (ha la precedenza su edificio/livello/zona) */
+  wbs?: string[];
+  categoria?: string;
+  modello?: string;
+  /** Codice del gruppo (gli elementi con lo stesso codice condividono le voci) */
+  tariffa?: string;
   replacement: Replacement;
 }
 
 let manualCounter = 0;
 
-export function buildManualItem(input: ManualItemInput): ResultadoItem {
+function manualBase(input: Omit<ManualItemInput, 'replacement'>): ResultadoItem {
   manualCounter++;
-  const base: ResultadoItem = {
+  return {
     idElemento: `MAN_${Date.now()}_${manualCounter}`,
-    edificio: input.edificio || 'Generale',
-    livello: input.livello || 'Generale',
-    zona: input.zona || 'Generale',
-    categoria: 'Generale',
+    edificio: input.wbs ? (input.wbs[0] ?? '') : (input.edificio || 'Generale'),
+    livello: input.wbs ? (input.wbs[1] ?? '') : (input.livello || 'Generale'),
+    zona: input.wbs ? (input.wbs[2] ?? '') : (input.zona || 'Generale'),
+    ...(input.wbs ? { wbs4: input.wbs[3] ?? '', wbs: input.wbs } : {}),
+    ...(input.modello ? { modello: input.modello } : {}),
+    categoria: input.categoria || 'Generale',
     descrizioneElemento: input.descrizione,
     tipoPrezzo: '',
     quantitaElemento: input.quantita,
@@ -473,7 +481,102 @@ export function buildManualItem(input: ManualItemInput): ResultadoItem {
     originePrezzo: 'Inserimento manuale',
     status: 'NAO_ENCONTRADO',
     subItems: [],
-    tariffaOriginal: '',
+    tariffaOriginal: input.tariffa?.trim() ?? '',
   };
-  return convertElement(base, input.replacement);
+}
+
+export function buildManualItem(input: ManualItemInput): ResultadoItem {
+  return convertElement(manualBase(input), input.replacement);
+}
+
+// ── Elementi composti: un elemento con più voci agganciate (ognuna con la sua quantità per unità) ──
+export const subFromChoice = (v: VoceChoice, quantita = 1): SubItem => subFromVoce({ quantitaComposizione: quantita }, v);
+
+export function subFromNvp(nvp: { fonte: string; details: NvpDetails }, fallback: string, quantita = 1): SubItem {
+  return {
+    codiceDeiOriginal: '',
+    descrizioneDei: fallback,
+    codicePrezzarioTarget: 'NVP',
+    descrizionePrezzarioTarget: nvpText(nvp.details, fallback),
+    confiancaMatch: 1,
+    quantitaComposizione: quantita,
+    valoreUnitario: computeNvpTotal(nvp.details),
+    status: 'NVP',
+    unidade: 'cad',
+    prezzarioNome: nvp.fonte || 'Analisi Prezzo NVP',
+    nvpDetails: nvp.details,
+  };
+}
+
+/** Le voci di un elemento: le sottovoci, oppure (NVP dell'intero elemento) una sola voce NVP */
+export function compositionOf(r: ResultadoItem): SubItem[] {
+  if (r.subItems.length > 0) return r.subItems;
+  if (r.nvpDetails) return [subFromNvp({ fonte: r.originePrezzo, details: r.nvpDetails }, r.descrizioneElemento)];
+  return [];
+}
+
+export interface CompositionInput { descrizione: string; um: string; quantita: number; subs: SubItem[] }
+
+/** Applica a un elemento nome, quantità, unità e voci. Una sola NVP con quantità 1 resta una NVP dell'intero elemento. */
+export function compositionItem(r: ResultadoItem, p: CompositionInput): ResultadoItem {
+  const base: ResultadoItem = { ...r, descrizioneElemento: p.descrizione, quantitaElemento: p.quantita, unidade: p.um };
+  const only = p.subs.length === 1 ? p.subs[0] : null;
+  if (only && only.quantitaComposizione === 1 && only.nvpDetails) {
+    const out = convertElement({ ...base, subItems: [] }, { kind: 'nvp', valoreUnitario: computeNvpTotal(only.nvpDetails), fonte: only.prezzarioNome || '', nvpDetails: only.nvpDetails });
+    return { ...out, categoria: r.categoria && r.categoria !== 'Generale' ? r.categoria : 'NVP' };
+  }
+  const origins = [...new Set(p.subs.map(s => s.prezzarioNome).filter(Boolean))];
+  return recomputeResult({
+    ...base,
+    subItems: p.subs,
+    nvpDetails: undefined,
+    valoreUnitario: 0,
+    tipoPrezzo: 'PREZZARIO',
+    status: p.subs.length ? deriveStatus(p.subs) : 'NAO_ENCONTRADO',
+    originePrezzo: origins.length === 1 ? origins[0]! : origins.length > 1 ? 'Più prezzari' : r.originePrezzo,
+  });
+}
+
+/** Nuovo elemento (anche composto) con le voci indicate */
+export function buildCompositeItem(input: Omit<ManualItemInput, 'replacement'> & { subs: SubItem[] }): ResultadoItem {
+  return compositionItem(manualBase(input), { descrizione: input.descrizione, um: input.um, quantita: input.quantita, subs: input.subs });
+}
+
+// ── Gruppi: gli elementi con lo stesso codice (tariffa) e la stessa descrizione sono lo stesso gruppo ──
+// (il codice da solo non basta: spesso è quello della voce principale e lo condividono gruppi diversi)
+/** Gli elementi dello stesso gruppo di r; senza codice, solo r */
+export function groupMembers(results: ResultadoItem[], r: ResultadoItem): ResultadoItem[] {
+  const code = normTariffa(r.tariffaOriginal);
+  const name = normText(r.descrizioneElemento);
+  return code
+    ? results.filter(x => normTariffa(x.tariffaOriginal) === code && normText(x.descrizioneElemento) === name)
+    : results.filter(x => x.idElemento === r.idElemento);
+}
+
+/** Dà le stesse voci a tutti gli elementi del gruppo; quantità, nome e posizione di ognuno restano i suoi */
+export function updateGroup(members: ResultadoItem[], subs: SubItem[], newCode?: string): Changes {
+  return {
+    upsert: members.map(m => compositionItem(newCode !== undefined ? { ...m, tariffaOriginal: newCode } : m, {
+      descrizione: m.descrizioneElemento, um: m.unidade, quantita: m.quantitaElemento, subs,
+    })),
+    remove: [],
+  };
+}
+
+/** "Salva come": solo questo elemento passa a un gruppo diverso (nuovo codice), gli altri non cambiano */
+export function saveGroupAs(r: ResultadoItem, subs: SubItem[], code: string, descrizione?: string): Changes {
+  return {
+    upsert: [compositionItem({ ...r, tariffaOriginal: code }, {
+      descrizione: descrizione?.trim() || r.descrizioneElemento, um: r.unidade, quantita: r.quantitaElemento, subs,
+    })],
+    remove: [],
+  };
+}
+
+/** Toglie una voce da un solo elemento (a differenza di deleteVoce, che la toglie da tutto il computo) */
+export function removeVoceFromElement(r: ResultadoItem, key: string): Changes {
+  const remaining = r.subItems.filter(s => subKey(r, s) !== key);
+  if (remaining.length === r.subItems.length) return { upsert: [], remove: [] };
+  if (remaining.length === 0) return { upsert: [], remove: [r.idElemento] };
+  return { upsert: [recomputeResult({ ...r, subItems: remaining, status: deriveStatus(remaining) })], remove: [] };
 }

@@ -10,6 +10,8 @@ import { parseRevitCsv } from '../services/csvParser';
 import { parseRevitExcel } from '../services/excelParser';
 import { modelNameFromFile, modelSlug } from '../services/addModel';
 import { useCme } from '../context/CmeContext';
+import { useDiscardGuard } from '../hooks/useDiscardGuard';
+import { useNewEmptyComputo } from '../hooks/useNewEmptyComputo';
 import type { PrezzarioRecord, Elemento } from '../types';
 import type { UserProfile } from '../lib/currentUser';
 
@@ -19,6 +21,8 @@ interface SetupViewProps {
   prezzarioId: number | null;
   setPrezzarioId: (id: number) => void;
   onStartProcessing: () => void;
+  /** Dopo la creazione di un computo vuoto (senza scheda Excel) */
+  onCreatedEmpty: () => void;
   onGoToSettings: () => void;
 }
 
@@ -28,9 +32,12 @@ export function SetupView({
   prezzarioId,
   setPrezzarioId,
   onStartProcessing,
+  onCreatedEmpty,
   onGoToSettings,
 }: SetupViewProps) {
   const { state, dispatch } = useCme();
+  const { guard, dialog } = useDiscardGuard();
+  const createEmpty = useNewEmptyComputo();
   const [error, setError]   = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const csvRef = useRef<HTMLInputElement>(null);
@@ -198,7 +205,16 @@ export function SetupView({
       </section>
 
       {/* ── Process button ── */}
-      <div className="flex justify-end pt-4">
+      <div className="flex items-center justify-between gap-4 pt-4">
+        <div className="text-[13px] text-slate-500 dark:text-slate-400">
+          Non hai una scheda Excel?{' '}
+          <button
+            onClick={() => guard(() => { createEmpty(); onCreatedEmpty(); })}
+            className="font-semibold text-slate-800 underline underline-offset-2 hover:text-slate-950 dark:text-slate-100"
+          >Crea un computo vuoto</button>
+          {' '}e inserisci le voci a mano.
+        </div>
+        {dialog}
         <motion.button
           onClick={onStartProcessing}
           disabled={!canProcess}

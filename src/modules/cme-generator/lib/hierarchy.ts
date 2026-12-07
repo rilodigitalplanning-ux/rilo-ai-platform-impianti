@@ -28,8 +28,9 @@ export function dimensionValue(r: Dimensioned, id: string): string {
 }
 
 /** Gerarchia predefinita: i livelli WBS presenti nei dati, in ordine, poi la categoria */
-export function defaultHierarchy(results: Dimensioned[]): HierarchyItem[] {
-  const depth = wbsDepth(results);
+export function defaultHierarchy(results: Dimensioned[], minDepth = 0): HierarchyItem[] {
+  // computo vuoto: due livelli WBS pronti da usare
+  const depth = Math.max(minDepth, results.length === 0 ? 2 : wbsDepth(results));
   const hasModello = results.some(r => (r.modello || '').trim());
   // il modello (FM, LUCE…) è un livello facoltativo: esiste solo se il computo unisce più file e parte disattivato
   return [...(hasModello ? [MODELLO_ID] : []), ...Array.from({ length: depth }, (_, i) => `wbs${i + 1}`), CAT_ID]
@@ -40,8 +41,8 @@ export function defaultHierarchy(results: Dimensioned[]): HierarchyItem[] {
  * Applica la configurazione salvata ai dati correnti: conserva ordine, nomi e attivazione, toglie i livelli WBS
  * che non esistono più e aggiunge in coda (prima della categoria, se è l'ultimo) i livelli nuovi.
  */
-export function resolveHierarchy(saved: HierarchyItem[] | undefined, results: Dimensioned[]): HierarchyItem[] {
-  const base = defaultHierarchy(results);
+export function resolveHierarchy(saved: HierarchyItem[] | undefined, results: Dimensioned[], minDepth = 0): HierarchyItem[] {
+  const base = defaultHierarchy(results, minDepth);
   if (!saved || saved.length === 0) return base;
   const available = new Set(base.map(b => b.id));
   const kept = saved
