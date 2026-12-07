@@ -20,6 +20,8 @@ interface AppContextType {
   showToast: (message: string, type?: 'success' | 'error') => void;
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
+  /** Schermata iniziale (Nuovo computo / Apri progetto) visibile finché l'utente non sceglie */
+  showWelcome: boolean;
   computoView: ComputoView;
   setComputoView: (view: ComputoView) => void;
   /** Si incrementa ogni volta che i prezzari nel database cambiano (caricamento/eliminazione) */
@@ -35,7 +37,10 @@ const AppContext = createContext<AppContextType | null>(null);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [darkMode, setDarkModeState] = useState(getSystemPrefersDark);
   const [toastData, setToastData] = useState<Toast | null>(null);
-  const [activeTab, setActiveTab] = useState<AppTab>('computo');
+  const [activeTab, setActiveTabState] = useState<AppTab>('computo');
+  const [showWelcome, setShowWelcome] = useState(true);
+  // qualunque scelta di sezione chiude la schermata iniziale
+  const setActiveTab = useCallback((t: AppTab) => { setActiveTabState(t); setShowWelcome(false); }, []);
   const [computoView, setComputoView] = useState<ComputoView>('setup');
   const [prezzariVersion, setPrezzariVersion] = useState(0);
   const bumpPrezzari = useCallback(() => setPrezzariVersion(v => v + 1), []);
@@ -64,7 +69,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       darkMode, setDarkMode,
       moduleTheme,
       toastData, showToast,
-      activeTab, setActiveTab,
+      activeTab, setActiveTab, showWelcome,
       computoView, setComputoView,
       prezzariVersion, bumpPrezzari,
       hierarchyOpen, setHierarchyOpen,

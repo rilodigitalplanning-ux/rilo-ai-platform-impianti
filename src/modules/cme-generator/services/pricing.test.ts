@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { ResultadoItem, SubItem } from '../types';
 import {
   computeNvp, noleggiRows, recomputeResult, groupVoci, replaceVoce, deleteVoce, buildManualItem,
-  updateNvpElement, subKey, elementKey, type NvpDetails, type VoceChoice,
+  updateNvpElement, subKey, elementKey, nvpText, type NvpDetails, type VoceChoice,
 } from './pricing';
 
 const sub = (codice: string, valore: number, qc = 1, extra: Partial<SubItem> = {}): SubItem => ({
@@ -195,5 +195,19 @@ describe('risorse (manodopera/noleggi dal prezzario) in Elenco Prezzi', () => {
     const { upsert } = deleteVoce([a], key);
     expect(upsert[0].nvpDetails!.manoDOpera).toHaveLength(1);
     expect(upsert[0].valoreUnitario).toBeLessThan(a.valoreUnitario);
+  });
+});
+
+describe('descrizione della voce NVP', () => {
+  it('nvpText usa il testo scritto dall utente, altrimenti il ripiego', () => {
+    expect(nvpText({ ...nvp, descrizione: '  Fornitura e posa a corpo  ' }, 'QE-FC-14')).toBe('Fornitura e posa a corpo');
+    expect(nvpText(nvp, 'QE-FC-14')).toBe('QE-FC-14');
+    expect(nvpText({ ...nvp, descrizione: '   ' }, 'QE-FC-14')).toBe('QE-FC-14');
+    expect(nvpText(null, 'QE-FC-14')).toBe('QE-FC-14');
+  });
+  it('Elenco Prezzi mostra la descrizione scritta nella analisi', () => {
+    const r = recomputeResult(res('N1', [], 1, { status: 'NVP', tariffaOriginal: 'NP.01', nvpDetails: { ...nvp, descrizione: 'Impianto a corpo completo' } }));
+    const row = groupVoci([r]).find(v => v.kind === 'nvp')!;
+    expect(row.descrizione).toBe('Impianto a corpo completo');
   });
 });

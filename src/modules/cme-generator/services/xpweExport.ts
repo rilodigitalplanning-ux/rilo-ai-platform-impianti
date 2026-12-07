@@ -4,7 +4,7 @@
 //   Ogni componente di una composizione diventa una voce di computo: riga di misura = quantità dell'elemento × fattore.
 import type { ResultadoItem } from '../types';
 import { defaultHierarchy, hierarchyPath, type HierarchyItem } from '../lib/hierarchy';
-import { round2, type NvpDetails, type NvpRow } from './pricing';
+import { round2, nvpText, type NvpDetails, type NvpRow } from './pricing';
 
 export interface XpweExport {
   xml: string;
@@ -40,13 +40,13 @@ interface Line { code: string; desc: string; um: string; price: number; fattore:
 
 function linesOf(r: ResultadoItem): Line[] {
   if (r.subItems.length === 0) {
-    return [{ code: r.tariffaOriginal || 'NVP', desc: r.descrizioneElemento, um: r.unidade || 'cad', price: r.valoreUnitario, fattore: 1, nvp: true, details: r.nvpDetails }];
+    return [{ code: r.tariffaOriginal || 'NVP', desc: nvpText(r.nvpDetails, r.descrizioneElemento), um: r.unidade || 'cad', price: r.valoreUnitario, fattore: 1, nvp: true, details: r.nvpDetails }];
   }
   return r.subItems.map(s => {
     const nvp = s.status === 'NVP' || !!s.nvpDetails;
     return {
       code: nvp ? (s.codiceDeiOriginal || s.codicePrezzarioTarget) : s.codicePrezzarioTarget,
-      desc: nvp ? (s.descrizionePrezzarioTarget || s.descrizioneDei) : s.descrizionePrezzarioTarget,
+      desc: nvp ? nvpText(s.nvpDetails, s.descrizionePrezzarioTarget || s.descrizioneDei) : s.descrizionePrezzarioTarget,
       um: s.unidade || 'cad', price: s.valoreUnitario, fattore: s.quantitaComposizione || 1, nvp, details: s.nvpDetails,
     };
   });

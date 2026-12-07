@@ -44,6 +44,7 @@ export function NvpBuilderModal({ elemento, initialNvpDetails, onConfirm, onSkip
   const [utiliPercentuale, setUtiliPercentuale] = useState(initialNvpDetails?.utiliPercentuale ?? 10);
   
   const [fonte, setFonte] = useState(initialNvpDetails?.fonte || '');
+  const [descrizione, setDescrizione] = useState(initialNvpDetails?.descrizione || '');
 
   // Calcoli: stessa formula condivisa con Analisi Prezzi (services/pricing.ts)
   const { totaleA, totaleScontato, totaleB, totaleC, totaleD, totaleE, totaleF, totaleG, totaleFinale } = useMemo(
@@ -70,7 +71,19 @@ export function NvpBuilderModal({ elemento, initialNvpDetails, onConfirm, onSkip
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-8">
-          
+
+          {/* Descrizione della voce: compare come testo della voce nel computo, nell'elenco prezzi e negli export */}
+          <section>
+            <label className="text-xs text-gray-500 dark:text-white/40 font-bold uppercase tracking-widest block mb-2">Descrizione della voce</label>
+            <textarea
+              value={descrizione}
+              onChange={e => setDescrizione(e.target.value)}
+              rows={3}
+              placeholder="Descrivi la voce come in un prezzario (es. Fornitura e posa in opera di … comprensiva di …). Se la lasci vuota si usa il nome dell'elemento."
+              className="w-full bg-gray-100 dark:bg-white/5 border border-gray-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-[#E94560]/50 resize-y"
+            />
+          </section>
+
           {/* A. Materiali */}
           <section>
             <div className="flex justify-between items-center bg-[#E94560]/10 px-4 py-2 border-l-4 border-[#E94560] mb-4">
@@ -192,7 +205,7 @@ export function NvpBuilderModal({ elemento, initialNvpDetails, onConfirm, onSkip
               </button>
             )}
             <button 
-              onClick={() => onConfirm(totaleFinale, fonte || 'Analisi Prezzo NVP', { materiali, scontoPercentuale, manoDOpera, noleggi, trasportiPercentuale, speseGeneraliPercentuale, utiliPercentuale, fonte })} 
+              onClick={() => onConfirm(totaleFinale, fonte || 'Analisi Prezzo NVP', { materiali, scontoPercentuale, manoDOpera, noleggi, trasportiPercentuale, speseGeneraliPercentuale, utiliPercentuale, fonte, descrizione: descrizione.trim() || undefined })} 
               className="px-8 py-3 bg-gradient-to-r from-[#0F3460] to-[#E94560] text-gray-900 dark:text-white rounded-xl text-sm font-black tracking-widest uppercase hover:opacity-90 transition-opacity"
             >
               CONFERMA NVP
@@ -205,7 +218,6 @@ export function NvpBuilderModal({ elemento, initialNvpDetails, onConfirm, onSkip
       {picker && (
         <VocePickerDialog
           title={picker.section === 'mo' ? "Seleziona mano d'opera dal prezzario" : 'Seleziona noleggio dal prezzario'}
-          initialQuery={picker.section === 'mo' ? 'operaio' : 'noleggio'}
           onClose={() => setPicker(null)}
           onPick={(v: VoceChoice) => {
             const patch = { descrizione: v.descrizione, um: v.um, prezzoUnitario: v.valore, codice: v.codice, prezzario: v.prezzarioNome };

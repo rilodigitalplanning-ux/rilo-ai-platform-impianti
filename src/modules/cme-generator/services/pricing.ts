@@ -38,6 +38,8 @@ export interface NvpDetails {
   speseGeneraliPercentuale: number;
   utiliPercentuale: number;
   fonte: string;
+  /** Testo descrittivo della voce NVP (come la descrizione di una voce di prezzario). Se vuoto si usa il nome dell'elemento. */
+  descrizione?: string;
 }
 
 export interface NvpBreakdown {
@@ -121,6 +123,10 @@ const prezzarioOf = (r: ResultadoItem, sub: SubItem) => sub.prezzarioNome || r.o
 export const normTariffa = (code: string | undefined | null) => String(code ?? '').toUpperCase().replace(/\s+/g, '');
 export const normText = (t: string | undefined | null) => String(t ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 
+/** Descrizione di una NVP: quella scritta dall'utente nell'analisi, altrimenti il testo di ripiego */
+export const nvpText = (details: Partial<NvpDetails> | null | undefined, fallback: string): string =>
+  details?.descrizione?.trim() || fallback;
+
 export const isNvpSub = (sub: SubItem) => sub.status === 'NVP' || !!sub.nvpDetails;
 /** Tariffa NVP di una sottovoce (dopo una conversione in NVP il codice originale resta in codiceDeiOriginal) */
 export const nvpCodeOfSub = (sub: SubItem) =>
@@ -179,13 +185,13 @@ export function groupVoci(results: ResultadoItem[]): VoceRow[] {
             key: subKey(r, sub),
             kind: isNvpSub(sub) ? 'nvp' : 'voce',
             codice: isNvpSub(sub) ? nvpCodeOfSub(sub) : sub.codicePrezzarioTarget,
-            descrizione: sub.descrizionePrezzarioTarget || sub.descrizioneDei,
+            descrizione: isNvpSub(sub) ? nvpText(sub.nvpDetails, sub.descrizionePrezzarioTarget || sub.descrizioneDei) : (sub.descrizionePrezzarioTarget || sub.descrizioneDei),
             um: sub.unidade || r.unidade,
             prezzario: prezzarioOf(r, sub),
             nElementi: 0, quantita: 0, valoreUnitario: sub.valoreUnitario, importo: 0, elementIds: [], descrizioni: [],
           }),
           r.idElemento, qty, qty * sub.valoreUnitario,
-          isNvpSub(sub) ? r.descrizioneElemento : (sub.descrizionePrezzarioTarget || sub.descrizioneDei),
+          isNvpSub(sub) ? nvpText(sub.nvpDetails, r.descrizioneElemento) : (sub.descrizionePrezzarioTarget || sub.descrizioneDei),
         );
       }
     } else {
@@ -196,12 +202,12 @@ export function groupVoci(results: ResultadoItem[]): VoceRow[] {
           key: elementKey(r),
           kind: isNvp ? 'nvp' : 'nf',
           codice: r.tariffaOriginal || '',
-          descrizione: r.descrizioneElemento,
+          descrizione: isNvp ? nvpText(r.nvpDetails, r.descrizioneElemento) : r.descrizioneElemento,
           um: r.unidade,
           prezzario: isNvp ? 'NVP' : r.originePrezzo,
           nElementi: 0, quantita: 0, valoreUnitario: r.valoreUnitario, importo: 0, elementIds: [], descrizioni: [],
         }),
-        r.idElemento, r.quantitaElemento, r.total, r.descrizioneElemento,
+        r.idElemento, r.quantitaElemento, r.total, isNvp ? nvpText(r.nvpDetails, r.descrizioneElemento) : r.descrizioneElemento,
       );
     }
   }

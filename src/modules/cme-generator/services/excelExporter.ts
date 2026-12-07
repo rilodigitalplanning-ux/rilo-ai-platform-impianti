@@ -6,7 +6,8 @@
 // modificando una quantità o un prezzo nel foglio Computo, totali e riepiloghi si aggiornano.
 // ─────────────────────────────────────────────────────────────────────────────
 import { activeItems, defaultHierarchy, dimensionValue, sheetName, type HierarchyItem } from '../lib/hierarchy';
-import type { ResultadoItem } from '../types';
+import type { ResultadoItem, SubItem } from '../types';
+import { nvpText } from './pricing';
 import type * as XLSXType from 'xlsx';
 
 const SHEET = 'Computo';
@@ -55,7 +56,7 @@ function buildComputoSheet(XLSX: typeof XLSXType, results: ResultadoItem[], cols
 
     const subItemsList = item.subItems && item.subItems.length > 0 ? item.subItems : [{
       codicePrezzarioTarget: item.tariffaOriginal || item.idElemento,
-      descrizionePrezzarioTarget: item.descrizioneElemento,
+      descrizionePrezzarioTarget: nvpText(item.nvpDetails, item.descrizioneElemento),
       unidade: item.unidade || '',
       quantitaComposizione: 1,
       valoreUnitario: item.valoreUnitario,
@@ -68,7 +69,7 @@ function buildComputoSheet(XLSX: typeof XLSXType, results: ResultadoItem[], cols
       const childTot = childQty * (sub.valoreUnitario || 0);
       dataRows.push([
         ...cols.map(c => dimensionValue(item, c.id)),
-        `  [${sub.codicePrezzarioTarget || 'NVP'}] ${sub.descrizionePrezzarioTarget}`,
+        `  [${sub.codicePrezzarioTarget || 'NVP'}] ${nvpText((sub as Partial<SubItem>).nvpDetails, sub.descrizionePrezzarioTarget)}`,
         childQty,
         sub.unidade || (sub as any).um || '',
         sub.valoreUnitario,

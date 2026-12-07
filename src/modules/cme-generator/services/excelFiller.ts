@@ -5,7 +5,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
-import type { ResultadoItem } from '../types';
+import type { ResultadoItem, SubItem } from '../types';
+import { nvpText } from './pricing';
 import { activeItems, defaultHierarchy, dimensionValue, type HierarchyItem } from '../lib/hierarchy';
 import { downloadTemplateBuffer } from './templateService';
 
@@ -234,7 +235,7 @@ export function fillWorkbook(workbook: ExcelJS.Workbook, results: ResultadoItem[
 
     const subItemsList = item.subItems && item.subItems.length > 0 ? item.subItems : [{
       codicePrezzarioTarget: item.tariffaOriginal || item.idElemento,
-      descrizionePrezzarioTarget: item.descrizioneElemento,
+      descrizionePrezzarioTarget: nvpText(item.nvpDetails, item.descrizioneElemento),
       unidade: item.unidade || '',
       quantitaComposizione: 1,
       valoreUnitario: item.valoreUnitario,
@@ -249,7 +250,7 @@ export function fillWorkbook(workbook: ExcelJS.Workbook, results: ResultadoItem[
       for (const it of hierItems) { const c = hierCol.get(it.id); if (c) rowSub.getCell(c).value = dimensionValue(item, it.id); }
 
       if (targetColMap['tariffa']) rowSub.getCell(targetColMap['tariffa']).value = sub.codicePrezzarioTarget;
-      if (targetColMap['descrizione']) rowSub.getCell(targetColMap['descrizione']).value = sub.descrizionePrezzarioTarget;
+      if (targetColMap['descrizione']) rowSub.getCell(targetColMap['descrizione']).value = nvpText((sub as Partial<SubItem>).nvpDetails, sub.descrizionePrezzarioTarget);
       if (targetColMap['um']) rowSub.getCell(targetColMap['um']).value = sub.unidade || (sub as any).um || '';
       const fattore = sub.quantitaComposizione || 1;
       const childQty = item.quantitaElemento * fattore;

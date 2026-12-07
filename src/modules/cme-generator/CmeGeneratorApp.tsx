@@ -6,16 +6,23 @@ import { ProjectsView } from './pages/ProjectsView';
 import { ElencoPrezziView } from './components/views/ElencoPrezziView';
 import { AnalisiPrezziView } from './components/views/AnalisiPrezziView';
 import { PrezzariView } from './components/views/PrezzariView';
+import { WelcomeView } from './pages/WelcomeView';
 import { ConsultaBdView } from './components/views/ConsultaBdView';
 
 function CmeGeneratorInner() {
-  const { activeTab, setActiveTab, setComputoView } = useApp();
+  const { activeTab, setActiveTab, setComputoView, showWelcome } = useApp();
 
   return (
     <MainLayout>
+      {showWelcome && (
+        <WelcomeView
+          onNew={() => { setComputoView('setup'); setActiveTab('computo'); }}
+          onOpen={() => setActiveTab('banco-progetti')}
+        />
+      )}
       {/* Il computo in lavorazione resta montato (nascosto) cambiando sezione, così
           un'elaborazione in corso non viene interrotta. */}
-      <div className={activeTab === 'computo' ? 'flex-1 flex flex-col overflow-hidden' : 'hidden'}>
+      <div className={activeTab === 'computo' && !showWelcome ? 'flex-1 flex flex-col overflow-hidden' : 'hidden'}>
         <ComputoMetricoView />
       </div>
 

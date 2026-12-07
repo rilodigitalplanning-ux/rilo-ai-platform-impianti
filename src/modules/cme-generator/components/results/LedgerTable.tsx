@@ -3,6 +3,7 @@ import { Pencil } from 'lucide-react';
 import { ExpandableText } from '../ExpandableText';
 import { eur, fmt } from '../../lib/format';
 import type { buildLedgerRows } from '../../lib/ledger';
+import { nvpText } from '../../services/pricing';
 import type { ResultadoItem, StatusItem } from '../../types';
 
 const STATUS_CHIP: Record<StatusItem, { label: string; className: string }> = {
@@ -136,7 +137,7 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, onSelectEl
                       out.push(
                         <tr key={`s-${r.idElemento}-${i}`} onClick={() => onSelectElement(r.idElemento)} onContextMenu={e => onItemMenu(e, r)} className="cursor-pointer text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5">
                           <td className="py-1 font-mono text-[11px] truncate" style={{ paddingLeft: pad + 14 }}>{sub.codicePrezzarioTarget || 'NVP'}</td>
-                          <td className="py-1 pr-3"><ExpandableText text={`↳ ${sub.descrizionePrezzarioTarget}`} /></td>
+                          <td className="py-1 pr-3"><ExpandableText text={`↳ ${nvpText(sub.nvpDetails, sub.descrizionePrezzarioTarget)}`} /></td>
                           <td className="py-1 text-right font-mono tabular-nums">{q.toLocaleString('it-IT', { maximumFractionDigits: 2 })}</td>
                           <td className="py-1 pl-3">{sub.unidade || (sub as { um?: string }).um || ''}</td>
                           <td className="py-1 text-right font-mono tabular-nums">{fmt(sub.valoreUnitario)}</td>
@@ -145,6 +146,14 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, onSelectEl
                         </tr>,
                       );
                     });
+                  } else if (subs.length === 0 && r.status === 'NVP' && r.nvpDetails?.descrizione?.trim()) {
+                    // NVP di un intero elemento: il testo della voce si mostra sotto, come per le altre voci
+                    out.push(
+                      <tr key={`s-${r.idElemento}-nvp`} onClick={() => onSelectElement(r.idElemento)} onContextMenu={e => onItemMenu(e, r)} className="cursor-pointer text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5">
+                        <td className="py-1 font-mono text-[11px] truncate" style={{ paddingLeft: pad + 14 }}>{r.tariffaOriginal || 'NVP'}</td>
+                        <td className="py-1 pr-3" colSpan={6}><ExpandableText text={`↳ ${r.nvpDetails.descrizione.trim()}`} /></td>
+                      </tr>,
+                    );
                   }
                   return out;
                 })}

@@ -4,7 +4,7 @@ import type { ResultadoItem } from '../types';
 import { wbsLevels } from '../lib/wbs';
 import { deepClone } from '../lib/util';
 import {
-  isNvpSub, normText, nvpCodeOfSub, nvpKey, updateNvpElement, updateNvpSub, type Changes, type NvpDetails,
+  isNvpSub, normText, nvpCodeOfSub, nvpText, nvpKey, updateNvpElement, updateNvpSub, type Changes, type NvpDetails,
 } from './pricing';
 
 export interface NvpEntry {
@@ -59,7 +59,7 @@ export function groupNvp(results: ResultadoItem[]): NvpGroup[] {
   for (const r of results) {
     if (r.subItems.length === 0 && r.status === 'NVP') {
       add(r.tariffaOriginal || '', {
-        id: r.idElemento, result: r, subIndex: null, descrizione: r.descrizioneElemento, wbs: wbsLevels(r),
+        id: r.idElemento, result: r, subIndex: null, descrizione: nvpText(r.nvpDetails, r.descrizioneElemento), wbs: wbsLevels(r),
         qty: r.quantitaElemento, valoreUnitario: r.valoreUnitario, importo: r.total, fonte: r.originePrezzo, nvpDetails: r.nvpDetails,
       });
     }
@@ -67,7 +67,7 @@ export function groupNvp(results: ResultadoItem[]): NvpGroup[] {
       if (!isNvpSub(s)) return;
       const qty = r.quantitaElemento * s.quantitaComposizione;
       add(nvpCodeOfSub(s), {
-        id: `${r.idElemento}#${i}`, result: r, subIndex: i, descrizione: r.descrizioneElemento, wbs: wbsLevels(r),
+        id: `${r.idElemento}#${i}`, result: r, subIndex: i, descrizione: nvpText(s.nvpDetails, r.descrizioneElemento), wbs: wbsLevels(r),
         qty, valoreUnitario: s.valoreUnitario, importo: qty * s.valoreUnitario, fonte: s.prezzarioNome || '', nvpDetails: s.nvpDetails,
       });
     });
