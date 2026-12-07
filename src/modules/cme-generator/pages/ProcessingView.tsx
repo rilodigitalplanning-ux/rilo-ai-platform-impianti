@@ -315,7 +315,7 @@ export function ProcessingView({
       <div className="bg-gray-100 dark:bg-white/5 border border-gray-300 dark:border-white/10 rounded-2xl p-6">
         <div className="flex items-center justify-between mb-3">
           <span className="text-gray-600 dark:text-white/60 text-sm">{state.progress.message || 'Avvio in corso...'}</span>
-          <span className="text-gray-900 dark:text-white font-black text-lg">{pct}%</span>
+          <span className="text-gray-900 dark:text-white font-medium text-lg">{pct}%</span>
         </div>
         <div className="h-2 bg-gray-200 dark:bg-white/10 rounded-full overflow-hidden">
           <motion.div

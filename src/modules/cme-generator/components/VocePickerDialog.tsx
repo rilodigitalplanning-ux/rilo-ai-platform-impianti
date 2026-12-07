@@ -20,12 +20,12 @@ export const VocePickerDialog: React.FC<Props> = ({ title, initialQuery, onPick,
       className="relative w-full max-w-2xl bg-white dark:bg-[#141414] rounded-3xl shadow-2xl border border-black/10 dark:border-white/10 dark:text-white"
     >
       <div className="flex items-center justify-between px-6 py-4 border-b border-black/10 dark:border-white/10">
-        <h3 className="text-sm font-black uppercase tracking-tight">{title}</h3>
+        <h3 className="text-sm font-medium">{title}</h3>
         <button onClick={onClose} className="p-2 opacity-40 hover:opacity-100 rounded-full hover:bg-black/5 dark:hover:bg-white/5"><X size={18} /></button>
       </div>
       <div className="p-6">
         <VocePicker selected={null} initialQuery={initialQuery} onSelect={v => onPick(v)} />
-        <p className="text-[10px] opacity-40 mt-3">Cliccando una voce vengono usati la sua descrizione, l'unità di misura e il costo del prezzario.</p>
+        <p className="text-[11px] opacity-40 mt-3">Cliccando una voce vengono usati la sua descrizione, l'unità di misura e il costo del prezzario.</p>
       </div>
     </motion.div>
   </div>

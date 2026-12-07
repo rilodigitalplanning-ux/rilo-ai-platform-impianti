@@ -85,7 +85,7 @@ export const UploadPrezzarioModal: React.FC<Props> = ({ existingNames, onClose, 
         className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-[#141414] rounded-3xl shadow-2xl border border-black/10 dark:border-white/10"
       >
         <div className="flex items-center justify-between px-8 py-5 border-b border-black/10 dark:border-white/10">
-          <h2 className="text-sm font-black uppercase tracking-tight dark:text-white">Carica nuovo prezzario</h2>
+          <h2 className="text-sm font-medium dark:text-white">Carica nuovo prezzario</h2>
           <button onClick={onClose} disabled={busy} className="p-2 opacity-40 hover:opacity-100 rounded-full hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-20 dark:text-white">
             <X size={18} />
           </button>
@@ -93,7 +93,7 @@ export const UploadPrezzarioModal: React.FC<Props> = ({ existingNames, onClose, 
 
         <div className="p-8 space-y-6 dark:text-white">
           <div>
-            <label className="text-[9px] font-bold uppercase tracking-widest opacity-40">Nome del prezzario</label>
+            <label className="text-[11px] font-medium opacity-40">Nome del prezzario</label>
             <input
               value={nome}
               onChange={e => setNome(e.target.value)}
@@ -103,12 +103,12 @@ export const UploadPrezzarioModal: React.FC<Props> = ({ existingNames, onClose, 
               style={{ ['--tw-ring-color' as any]: moduleTheme.accent }}
             />
             {duplicate && (
-              <p className="text-[10px] font-bold text-red-500 mt-1.5">Esiste già un prezzario con questo nome: scegli un nome diverso.</p>
+              <p className="text-[11px] font-medium text-red-500 mt-1.5">Esiste già un prezzario con questo nome: scegli un nome diverso.</p>
             )}
           </div>
 
           <div>
-            <label className="text-[9px] font-bold uppercase tracking-widest opacity-40">File (Excel, CSV o PDF)</label>
+            <label className="text-[11px] font-medium opacity-40">File (Excel, CSV o PDF)</label>
             <input
               ref={fileRef}
               type="file"
@@ -127,8 +127,8 @@ export const UploadPrezzarioModal: React.FC<Props> = ({ existingNames, onClose, 
             >
               {file?.name.toLowerCase().endsWith('.pdf') ? <FileText size={28} className="opacity-50" /> : <FileSpreadsheet size={28} className="opacity-50" />}
               <div className="min-w-0">
-                <p className="text-sm font-bold truncate">{file ? file.name : 'Trascina qui il file o clicca per selezionarlo'}</p>
-                <p className="text-[10px] opacity-40 mt-0.5">
+                <p className="text-sm font-medium truncate">{file ? file.name : 'Trascina qui il file o clicca per selezionarlo'}</p>
+                <p className="text-[11px] opacity-40 mt-0.5">
                   {file ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : '.xlsx · .xls · .csv · .pdf'}
                 </p>
               </div>
@@ -138,7 +138,7 @@ export const UploadPrezzarioModal: React.FC<Props> = ({ existingNames, onClose, 
 
           {parsing && (
             <div className="space-y-2">
-              <p className="text-[11px] font-bold opacity-60 flex items-center gap-2">
+              <p className="text-[11px] font-medium opacity-60 flex items-center gap-2">
                 <Loader2 size={13} className="animate-spin" />
                 {parseProgress ? `Lettura del PDF: pagina ${parseProgress.done} di ${parseProgress.total}…` : 'Lettura del file…'}
               </p>
@@ -152,7 +152,7 @@ export const UploadPrezzarioModal: React.FC<Props> = ({ existingNames, onClose, 
 
           {parsed && parsed.voci.length > 0 && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[12px] font-bold text-emerald-600 dark:text-emerald-400">
+              <div className="flex items-center gap-2 text-[12px] font-medium text-emerald-600 dark:text-emerald-400">
                 <CheckCircle2 size={15} />
                 {parsed.voci.length.toLocaleString('it-IT')} voci riconosciute
                 {parsed.pages ? ` in ${parsed.pages} pagine` : ''}
@@ -182,10 +182,10 @@ export const UploadPrezzarioModal: React.FC<Props> = ({ existingNames, onClose, 
                 <table className="w-full text-[11px]">
                   <thead className="bg-black/5 dark:bg-white/5 text-left">
                     <tr>
-                      <th className="px-3 py-2 font-bold">Codice</th>
-                      <th className="px-3 py-2 font-bold">Descrizione</th>
-                      <th className="px-3 py-2 font-bold">UM</th>
-                      <th className="px-3 py-2 font-bold text-right">Prezzo €</th>
+                      <th className="px-3 py-2 font-medium">Codice</th>
+                      <th className="px-3 py-2 font-medium">Descrizione</th>
+                      <th className="px-3 py-2 font-medium">UM</th>
+                      <th className="px-3 py-2 font-medium text-right">Prezzo €</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -200,13 +200,13 @@ export const UploadPrezzarioModal: React.FC<Props> = ({ existingNames, onClose, 
                   </tbody>
                 </table>
               </div>
-              <p className="text-[10px] opacity-40">Anteprima delle prime 8 voci.</p>
+              <p className="text-[11px] opacity-40">Anteprima delle prime 8 voci.</p>
             </div>
           )}
 
           {saving && saveProgress && (
             <div className="space-y-2">
-              <p className="text-[11px] font-bold opacity-60 flex items-center gap-2">
+              <p className="text-[11px] font-medium opacity-60 flex items-center gap-2">
                 <Loader2 size={13} className="animate-spin" />
                 Salvataggio nel database: {saveProgress.done.toLocaleString('it-IT')} / {saveProgress.total.toLocaleString('it-IT')} voci…
               </p>
@@ -222,19 +222,19 @@ export const UploadPrezzarioModal: React.FC<Props> = ({ existingNames, onClose, 
         </div>
 
         <div className="flex items-center justify-between gap-3 px-8 py-5 border-t border-black/10 dark:border-white/10">
-          <p className="text-[10px] opacity-40 dark:text-white">Il prezzario sarà visibile a tutti gli utenti.</p>
+          <p className="text-[11px] opacity-40 dark:text-white">Il prezzario sarà visibile a tutti gli utenti.</p>
           <div className="flex gap-2">
             <button
               onClick={onClose}
               disabled={busy}
-              className="px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 dark:text-white"
+              className="px-4 py-2 rounded-lg text-[11px] font-medium border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 dark:text-white"
             >
               Annulla
             </button>
             <button
               onClick={handleSave}
               disabled={!canSave}
-              className="px-5 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest text-white disabled:opacity-30 transition-opacity"
+              className="px-5 py-2 rounded-lg text-[11px] font-medium text-white disabled:opacity-30 transition-opacity"
               style={{ backgroundColor: moduleTheme.accent }}
             >
               Salva nel database

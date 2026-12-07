@@ -118,7 +118,7 @@ export function CmeSettingsPage({ user, prezzarios, setPrezzarios, onBack }: Pro
           <div className="w-16 h-16 rounded-full bg-gray-100 dark:bg-white/5 flex items-center justify-center mx-auto">
             <Lock size={28} className="text-white/20" />
           </div>
-          <p className="text-gray-500 dark:text-white/40 font-bold">Accesso limitato</p>
+          <p className="text-gray-500 dark:text-white/40 font-medium">Accesso limitato</p>
           <p className="text-white/20 text-sm">Queste impostazioni sono riservate all'amministratore.</p>
         </div>
       </div>
@@ -130,10 +130,10 @@ export function CmeSettingsPage({ user, prezzarios, setPrezzarios, onBack }: Pro
       <div className="max-w-5xl mx-auto space-y-8">
 
         <div>
-          <button onClick={onBack} className="mb-3 flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 dark:border-white/15 text-[12px] font-semibold hover:bg-slate-100 dark:hover:bg-white/10">
+          <button onClick={onBack} className="mb-3 flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 dark:border-white/15 text-[12px] font-medium hover:bg-slate-100 dark:hover:bg-white/10">
             <ArrowLeft size={14} /> Torna al computo
           </button>
-          <h1 className="text-2xl font-bold">Impostazioni del CME</h1>
+          <h1 className="text-2xl font-medium">Impostazioni del CME</h1>
           <p className="text-gray-500 dark:text-white/40 text-sm mt-1">
             Gestione del modello di esportazione e dei prezzari di sistema. Accesso riservato all'amministratore.
           </p>
@@ -148,7 +148,7 @@ export function CmeSettingsPage({ user, prezzarios, setPrezzarios, onBack }: Pro
                 <FileSpreadsheet size={20} />
               </div>
               <div>
-                <h2 className="font-bold text-lg leading-tight">Modello Base (Excel)</h2>
+                <h2 className="font-medium text-lg leading-tight">Modello Base (Excel)</h2>
                 <p className="text-xs text-gray-500 dark:text-white/40">File utilizzato per l'esportazione finale compilata</p>
               </div>
             </div>
@@ -222,14 +222,14 @@ export function CmeSettingsPage({ user, prezzarios, setPrezzarios, onBack }: Pro
                   <BarChart2 size={20} />
                 </div>
                 <div>
-                  <h2 className="font-bold text-lg leading-tight">PREZZARI</h2>
+                  <h2 className="font-medium text-lg leading-tight">PREZZARI</h2>
                   <p className="text-xs text-gray-500 dark:text-white/40">Condivisi con tutti gli utenti</p>
                 </div>
               </div>
               <button
                 onClick={() => prezRef.current?.click()}
                 disabled={prezLoading}
-                className="flex items-center gap-2 px-3 py-2 bg-[#E94560]/20 hover:bg-[#E94560]/40 border border-[#E94560]/30 rounded-xl text-[#E94560] text-xs font-bold transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-3 py-2 bg-[#E94560]/20 hover:bg-[#E94560]/40 border border-[#E94560]/30 rounded-xl text-[#E94560] text-xs font-medium transition-colors disabled:opacity-50"
               >
                 <Plus size={14} />
                 {prezProgress ?? 'Carica'}
@@ -297,7 +297,7 @@ export function CmeSettingsPage({ user, prezzarios, setPrezzarios, onBack }: Pro
             <Lock size={20} />
           </div>
           <div>
-            <h2 className="font-bold text-lg leading-tight">Intelligenza Artificiale</h2>
+            <h2 className="font-medium text-lg leading-tight">Intelligenza Artificiale</h2>
             <p className="text-xs text-gray-500 dark:text-white/40">
               L'abbinamento ai prezzari e la Chat IA usano Claude (Anthropic) con la stessa chiave della piattaforma, configurata nel file .env (VITE_ANTHROPIC_API_KEY).
             </p>

@@ -19,8 +19,8 @@ const MAX_ROWS = 200;
 function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
     <div className={`flex flex-col items-center px-5 py-3 rounded-xl border ${tone}`}>
-      <span className="text-2xl font-black">{value.toLocaleString('it-IT')}</span>
-      <span className="text-xs uppercase tracking-widest opacity-60 mt-0.5">{label}</span>
+      <span className="text-2xl font-medium">{value.toLocaleString('it-IT')}</span>
+      <span className="text-xs opacity-60 mt-0.5">{label}</span>
     </div>
   );
 }
@@ -56,7 +56,7 @@ export function ReviewView({ onFinish }: ReviewViewProps) {
       <div className="px-8 py-5 border-b border-gray-200 dark:border-white/5 bg-white dark:bg-[#080C14]">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-gray-900 dark:text-white font-black text-lg tracking-tight">Revisione</h2>
+            <h2 className="text-gray-900 dark:text-white font-medium text-lg">Revisione</h2>
             <p className="text-gray-500 dark:text-white/40 text-xs mt-0.5">
               {toVerify === 0
                 ? '✓ Nessuna voce da verificare'
@@ -66,7 +66,7 @@ export function ReviewView({ onFinish }: ReviewViewProps) {
           <button
             onClick={onFinish}
             disabled={state.resultados.size === 0}
-            className="flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-[#0F3460] to-[#E94560] text-white font-bold text-sm transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-[#0F3460] to-[#E94560] text-white font-medium text-sm transition-all disabled:opacity-50"
           >
             Vai ai Risultati <ArrowRight size={14} />
           </button>
@@ -80,8 +80,8 @@ export function ReviewView({ onFinish }: ReviewViewProps) {
           <Stat label="Non trovati" value={notFound.length} tone="border-red-500/20 text-red-500" />
           <div className="flex-1" />
           <div className="flex flex-col items-end justify-center">
-            <span className="text-xs uppercase tracking-widest opacity-50">Importo</span>
-            <span className="text-xl font-black text-[#E94560]">{eur(totalAmount)}</span>
+            <span className="text-xs opacity-50">Importo</span>
+            <span className="text-xl font-medium text-[#E94560]">{eur(totalAmount)}</span>
           </div>
         </div>
       </div>
@@ -100,7 +100,7 @@ export function ReviewView({ onFinish }: ReviewViewProps) {
             ] as const).filter(t => t.show).map(t => (
               <button
                 key={t.id} onClick={() => setTab(t.id)}
-                className={`px-4 py-2 rounded-lg text-xs font-bold tracking-widest uppercase transition-all ${tab === t.id ? 'bg-gray-200 dark:bg-white/10 text-gray-900 dark:text-white' : 'text-gray-400 dark:text-white/30 hover:text-gray-600 dark:hover:text-white/60'}`}
+                className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${tab === t.id ? 'bg-gray-200 dark:bg-white/10 text-gray-900 dark:text-white' : 'text-gray-400 dark:text-white/30 hover:text-gray-600 dark:hover:text-white/60'}`}
               >{t.label}</button>
             ))}
             <div className="relative ml-2">
@@ -113,7 +113,7 @@ export function ReviewView({ onFinish }: ReviewViewProps) {
             {tab === 'alert' && (
               <button
                 onClick={approveAll} disabled={pendingInView === 0}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/30 text-yellow-700 dark:text-yellow-400 text-xs font-bold transition-colors ml-2 disabled:opacity-40"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/30 text-yellow-700 dark:text-yellow-400 text-xs font-medium transition-colors ml-2 disabled:opacity-40"
               >
                 <CheckCircle2 size={13} /> Approva Tutti ALERT ({pendingInView.toLocaleString('it-IT')})
               </button>
@@ -136,13 +136,13 @@ export function ReviewView({ onFinish }: ReviewViewProps) {
                     {r.notes && <p className="text-xs mt-1 text-red-500/90">{r.notes}</p>}
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-sm font-bold text-gray-700 dark:text-white/70">{eur(r.total)}</p>
-                    <p className="text-[10px] opacity-50">{r.quantitaElemento} {r.unidade}</p>
+                    <p className="text-sm font-medium text-gray-700 dark:text-white/70">{eur(r.total)}</p>
+                    <p className="text-[11px] opacity-50">{r.quantitaElemento} {r.unidade}</p>
                   </div>
                   {isAlert && (
                     <button
                       onClick={() => toggle(r.idElemento)}
-                      className={`shrink-0 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest border transition-colors ${done ? 'border-green-500/40 text-green-500' : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/10'}`}
+                      className={`shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-medium border transition-colors ${done ? 'border-green-500/40 text-green-500' : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/10'}`}
                     >{done ? '✓ Verificata' : 'Verificata'}</button>
                   )}
                 </div>

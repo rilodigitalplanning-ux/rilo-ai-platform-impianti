@@ -56,16 +56,16 @@ export const ReplaceVoceDialog: React.FC<Props> = ({ row, results: allResults, o
         className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white dark:bg-[#141414] rounded-3xl shadow-2xl border border-black/10 dark:border-white/10 dark:text-white"
       >
         <div className="flex items-center justify-between px-8 py-5 border-b border-black/10 dark:border-white/10">
-          <h2 className="text-sm font-black uppercase tracking-tight">Sostituisci voce</h2>
+          <h2 className="text-sm font-medium">Sostituisci voce</h2>
           <button onClick={onClose} className="p-2 opacity-40 hover:opacity-100 rounded-full hover:bg-black/5 dark:hover:bg-white/5"><X size={18} /></button>
         </div>
 
         <div className="p-8 space-y-6">
           <div className="rounded-xl bg-black/5 dark:bg-white/5 px-4 py-3">
-            <p className="text-[9px] font-bold uppercase tracking-widest opacity-40">Voce attuale</p>
-            <p className="text-[12px] font-bold font-mono mt-0.5">{row.codice || '—'} <span className="font-sans font-normal opacity-50">· {row.prezzario}</span></p>
+            <p className="text-[11px] font-medium opacity-40">Voce attuale</p>
+            <p className="text-[12px] font-medium font-mono mt-0.5">{row.codice || '—'} <span className="font-sans font-normal opacity-50">· {row.prezzario}</span></p>
             <p className="text-[11px] opacity-70">{row.descrizione}</p>
-            <p className="text-[10px] opacity-40 mt-1">
+            <p className="text-[11px] opacity-40 mt-1">
               Usata in {row.nElementi} element{row.nElementi === 1 ? 'o' : 'i'} · {row.quantita.toLocaleString('it-IT', { maximumFractionDigits: 2 })} {row.um} · {eur(row.importo)}
             </p>
           </div>
@@ -75,7 +75,7 @@ export const ReplaceVoceDialog: React.FC<Props> = ({ row, results: allResults, o
               {([['one', 'Solo questo elemento'], ['all', `Tutte le voci uguali (${row.nElementi} element${row.nElementi === 1 ? 'o' : 'i'})`]] as const).map(([id, label]) => (
                 <button
                   key={id} onClick={() => setScope(id)}
-                  className={`px-3 py-2 rounded-xl border text-left text-[11px] font-semibold transition-colors ${scope === id ? 'border-transparent text-white' : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5'}`}
+                  className={`px-3 py-2 rounded-xl border text-left text-[11px] font-medium transition-colors ${scope === id ? 'border-transparent text-white' : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5'}`}
                   style={scope === id ? { backgroundColor: moduleTheme.accent } : undefined}
                 >{label}</button>
               ))}
@@ -87,7 +87,7 @@ export const ReplaceVoceDialog: React.FC<Props> = ({ row, results: allResults, o
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all ${tab === id ? 'text-white' : 'opacity-50 hover:opacity-100'}`}
+                className={`px-4 py-2 rounded-lg text-[11px] font-medium transition-all ${tab === id ? 'text-white' : 'opacity-50 hover:opacity-100'}`}
                 style={tab === id ? { backgroundColor: moduleTheme.accent } : undefined}
               >
                 {label}
@@ -101,10 +101,10 @@ export const ReplaceVoceDialog: React.FC<Props> = ({ row, results: allResults, o
               {selected && preview && (
                 <div className="rounded-xl border border-black/10 dark:border-white/10 px-4 py-3 flex items-center gap-3 text-[12px]">
                   <span className="opacity-60">Importo degli {preview.n} elementi</span>
-                  <span className="font-bold">{eur(preview.before)}</span>
+                  <span className="font-medium">{eur(preview.before)}</span>
                   <ArrowRight size={14} className="opacity-40" />
-                  <span className="font-black" style={{ color: moduleTheme.accent }}>{eur(preview.after)}</span>
-                  <span className={`ml-auto font-bold ${preview.after - preview.before > 0 ? 'text-red-500' : 'text-emerald-500'}`}>
+                  <span className="font-medium" style={{ color: moduleTheme.accent }}>{eur(preview.after)}</span>
+                  <span className={`ml-auto font-medium ${preview.after - preview.before > 0 ? 'text-red-500' : 'text-emerald-500'}`}>
                     {preview.after - preview.before >= 0 ? '+' : ''}{eur(preview.after - preview.before)}
                   </span>
                 </div>
@@ -118,7 +118,7 @@ export const ReplaceVoceDialog: React.FC<Props> = ({ row, results: allResults, o
               </p>
               <button
                 onClick={() => setShowNvp(true)}
-                className="px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest text-white"
+                className="px-5 py-2.5 rounded-xl text-[11px] font-medium text-white"
                 style={{ backgroundColor: moduleTheme.accent }}
               >
                 Configura NVP
@@ -128,14 +128,14 @@ export const ReplaceVoceDialog: React.FC<Props> = ({ row, results: allResults, o
         </div>
 
         <div className="flex items-center justify-end gap-2 px-8 py-5 border-t border-black/10 dark:border-white/10">
-          <button onClick={onClose} className="px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5">
+          <button onClick={onClose} className="px-4 py-2 rounded-lg text-[11px] font-medium border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5">
             Annulla
           </button>
           {tab === 'prezzario' && (
             <button
               disabled={!selected}
               onClick={() => selected && onApply(replaceVoce(results, row.key, { kind: 'voce', voce: selected }), scope)}
-              className="px-5 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest text-white disabled:opacity-30"
+              className="px-5 py-2 rounded-lg text-[11px] font-medium text-white disabled:opacity-30"
               style={{ backgroundColor: moduleTheme.accent }}
             >
               Applica a {nTarget} element{nTarget === 1 ? 'o' : 'i'}

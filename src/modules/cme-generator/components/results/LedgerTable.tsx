@@ -50,13 +50,13 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, selected, 
               </colgroup>
               <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0E1522]">
                 <tr className="text-left text-[11px] text-slate-500 dark:text-slate-400">
-                  <th className="px-4 py-1.5 font-semibold border-b border-slate-200 dark:border-white/10">Tariffa</th>
-                  <th className="py-1.5 font-semibold border-b border-slate-200 dark:border-white/10">Descrizione</th>
-                  <th className="py-1.5 font-semibold text-right border-b border-slate-200 dark:border-white/10">Q.tà</th>
-                  <th className="py-1.5 pl-3 font-semibold border-b border-slate-200 dark:border-white/10">UM</th>
-                  <th className="py-1.5 font-semibold text-right border-b border-slate-200 dark:border-white/10">Prezzo</th>
-                  <th className="py-1.5 pl-5 font-semibold border-b border-slate-200 dark:border-white/10">Importo</th>
-                  <th className="py-1.5 pl-3 font-semibold border-b border-slate-200 dark:border-white/10">Stato</th>
+                  <th className="px-4 py-1.5 font-medium border-b border-slate-200 dark:border-white/10">Tariffa</th>
+                  <th className="py-1.5 font-medium border-b border-slate-200 dark:border-white/10">Descrizione</th>
+                  <th className="py-1.5 font-medium text-right border-b border-slate-200 dark:border-white/10">Q.tà</th>
+                  <th className="py-1.5 pl-3 font-medium border-b border-slate-200 dark:border-white/10">UM</th>
+                  <th className="py-1.5 font-medium text-right border-b border-slate-200 dark:border-white/10">Prezzo</th>
+                  <th className="py-1.5 pl-5 font-medium border-b border-slate-200 dark:border-white/10">Importo</th>
+                  <th className="py-1.5 pl-3 font-medium border-b border-slate-200 dark:border-white/10">Stato</th>
                 </tr>
               </thead>
               <tbody>
@@ -65,12 +65,12 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, selected, 
                     const tone = row.depth === 0 ? 'bg-slate-100 dark:bg-[#141D2E]' : row.depth === 1 ? 'bg-slate-50 dark:bg-[#101827]' : 'bg-slate-50/60 dark:bg-[#0E1522]';
                     return [(
                       <tr key={`g-${row.key}`} onClick={() => onToggleGroup(row.key)} onContextMenu={e => onGroupMenu(e, row)} className={`cursor-pointer border-t border-slate-200 dark:border-white/10 ${tone} hover:bg-slate-200/60 dark:hover:bg-white/5`}>
-                        <td colSpan={5} className="py-1.5 font-semibold" style={{ paddingLeft: 16 + row.depth * 18 }}>
+                        <td colSpan={5} className="py-1.5 font-medium" style={{ paddingLeft: 16 + row.depth * 18 }}>
                           <span className="inline-block w-4 text-slate-400">{row.open ? '▾' : '▸'}</span>
                           {row.label}
                           <span className="ml-2 font-normal text-[11px] text-slate-500 dark:text-slate-400">{row.level} · {row.count}</span>
                         </td>
-                        <td className="py-1.5 pl-5 font-mono tabular-nums font-semibold">{eur(row.total)}</td>
+                        <td className="py-1.5 pl-5 font-mono tabular-nums font-medium">{eur(row.total)}</td>
                         <td />
                       </tr>
                     )];
@@ -99,11 +99,11 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, selected, 
                       </td>
                       <td className="py-1.5 pr-3">
                         <div className="flex items-start gap-1.5 min-w-0">
-                          <span className={`shrink-0 mt-0.5 px-1 rounded text-[9px] font-bold tracking-wide border ${r.bimStatus === 'BIM OFF' ? 'border-violet-400 text-violet-700 bg-violet-50 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/40' : 'border-slate-300 text-slate-500 dark:border-white/15 dark:text-slate-400'}`} title={r.bimStatus === 'BIM OFF' ? 'Inserito a mano, non presente nel modello Revit' : 'Estratto dal modello Revit'}>
+                          <span className={`shrink-0 mt-0.5 px-1 rounded text-[11px] font-medium border ${r.bimStatus === 'BIM OFF' ? 'border-violet-400 text-violet-700 bg-violet-50 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/40' : 'border-slate-300 text-slate-500 dark:border-white/15 dark:text-slate-400'}`} title={r.bimStatus === 'BIM OFF' ? 'Inserito a mano, non presente nel modello Revit' : 'Estratto dal modello Revit'}>
                             {r.bimStatus === 'BIM OFF' ? 'BIM OFF' : 'BIM ON'}
                           </span>
                           <ExpandableText text={r.descrizioneElemento} className="flex-1 font-medium" />
-                          {subs.length > 1 && r.tariffaOriginal && <span className="shrink-0 mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500" title="Codice del gruppo: gli elementi con lo stesso codice condividono le voci">{r.tariffaOriginal}</span>}
+                          {subs.length > 1 && r.tariffaOriginal && <span className="shrink-0 mt-0.5 font-mono text-[11px] text-slate-400 dark:text-slate-500" title="Codice del gruppo: gli elementi con lo stesso codice condividono le voci">{r.tariffaOriginal}</span>}
                         </div>
                         {r.status === 'NAO_ENCONTRADO' && r.notes && <ExpandableText text={r.notes} className="text-[11px] text-red-700 dark:text-red-300" />}
                       </td>
@@ -130,7 +130,7 @@ export function LedgerTable({ rows, maxTotal, hiddenVoci, editingQty, selected, 
                       </td>
                       <td className="py-1.5 pl-3">
                         <div className="flex items-center gap-1.5">
-                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${chip.className}`}>{chip.label}</span>
+                          <span className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${chip.className}`}>{chip.label}</span>
                           {r.status === 'NVP' && (
                             <button
                               onClick={e => { e.stopPropagation(); onEditNvp(r.idElemento); }}

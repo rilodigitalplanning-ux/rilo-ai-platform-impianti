@@ -51,7 +51,7 @@ function RichText({ text }: { text: string }) {
       <div key={`t${blocks.length}`} className="overflow-x-auto my-2">
         <table className="text-[12px] border-collapse">
           <thead>
-            <tr>{head.map((c, i) => <th key={i} className="text-left px-2.5 py-1.5 border-b border-black/10 dark:border-white/10 font-bold">{renderInline(c)}</th>)}</tr>
+            <tr>{head.map((c, i) => <th key={i} className="text-left px-2.5 py-1.5 border-b border-black/10 dark:border-white/10 font-medium">{renderInline(c)}</th>)}</tr>
           </thead>
           <tbody>
             {body.map((r, ri) => (
@@ -210,7 +210,7 @@ export const ConsultaBdView: React.FC = () => {
         <div className="p-4">
           <button
             onClick={newConversation}
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-[11px] font-medium text-white transition-opacity hover:opacity-90"
             style={{ backgroundColor: moduleTheme.primary }}
           >
             <Plus size={13} /> Nuova conversazione
@@ -218,7 +218,7 @@ export const ConsultaBdView: React.FC = () => {
         </div>
         <div className="flex-1 overflow-y-auto px-2 pb-4 space-y-0.5 custom-scrollbar">
           {conversations.length === 0 && (
-            <p className="text-[10px] opacity-40 text-center py-6 px-4">Nessuna conversazione ancora.</p>
+            <p className="text-[11px] opacity-40 text-center py-6 px-4">Nessuna conversazione ancora.</p>
           )}
           {conversations.map(c => (
             <div
@@ -230,8 +230,8 @@ export const ConsultaBdView: React.FC = () => {
             >
               <MessageSquare size={13} className="shrink-0 opacity-40" />
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold truncate">{c.title}</p>
-                <p className="text-[9px] opacity-40">{new Date(c.updatedAt).toLocaleDateString('it-IT')}</p>
+                <p className="text-[11px] font-medium truncate">{c.title}</p>
+                <p className="text-[11px] opacity-40">{new Date(c.updatedAt).toLocaleDateString('it-IT')}</p>
               </div>
               <button
                 onClick={e => { e.stopPropagation(); handleDelete(c.id); }}
@@ -254,7 +254,7 @@ export const ConsultaBdView: React.FC = () => {
       >
         {dragOver && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 backdrop-blur-sm pointer-events-none">
-            <p className="text-white font-bold text-sm uppercase tracking-widest">Rilascia l'immagine per allegarla</p>
+            <p className="text-white font-medium text-sm">Rilascia l'immagine per allegarla</p>
           </div>
         )}
 
@@ -269,7 +269,7 @@ export const ConsultaBdView: React.FC = () => {
                   <Sparkles size={26} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-black uppercase tracking-tight">Consulente di prezzario</h2>
+                  <h2 className="text-lg font-medium">Consulente di prezzario</h2>
                   <p className="text-[12px] opacity-50 mt-1 max-w-md mx-auto">
                     Descrivi una lavorazione o un materiale, oppure allega una foto: cerco le voci corrispondenti nei prezzari
                     caricati. Se vuoi, indica un prezzario specifico.
@@ -287,7 +287,7 @@ export const ConsultaBdView: React.FC = () => {
                   ))}
                 </div>
                 {prezzari.length === 0 && (
-                  <p className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest">
+                  <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
                     Nessun prezzario caricato: caricane uno dalle Impostazioni del Computo Metrico.
                   </p>
                 )}
@@ -410,7 +410,7 @@ export const ConsultaBdView: React.FC = () => {
                 <Send size={16} />
               </button>
             </div>
-            <p className="text-[9px] opacity-30 mt-2 text-center">Invio per inviare · Maiusc+Invio per andare a capo · puoi anche trascinare o incollare immagini</p>
+            <p className="text-[11px] opacity-30 mt-2 text-center">Invio per inviare · Maiusc+Invio per andare a capo · puoi anche trascinare o incollare immagini</p>
           </div>
         </div>
       </section>

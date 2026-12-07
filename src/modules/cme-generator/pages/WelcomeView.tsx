@@ -45,7 +45,7 @@ export function WelcomeView({ onNew, onNewEmpty, onOpen }: WelcomeViewProps) {
   return (
     <div className="flex-1 flex items-center justify-center overflow-auto p-6 bg-slate-50 dark:bg-[#060A12]">
       <div className="w-full max-w-3xl">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Cosa vuoi fare?</h1>
+        <h1 className="text-2xl font-medium text-slate-900 dark:text-white">Cosa vuoi fare?</h1>
         <p className="mt-1 mb-6 text-sm text-slate-500 dark:text-slate-400">Scegli come iniziare: potrai sempre cambiare sezione dalla barra in alto.</p>
         <div className="grid gap-4 sm:grid-cols-3">
           {cards.map((c, i) => (
@@ -60,9 +60,9 @@ export function WelcomeView({ onNew, onNewEmpty, onOpen }: WelcomeViewProps) {
                 className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white"
                 style={{ backgroundColor: c.primary ? moduleTheme.accent : moduleTheme.primary }}
               >{c.icon}</span>
-              <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-white">{c.title}</h2>
+              <h2 className="mt-4 text-base font-medium text-slate-900 dark:text-white">{c.title}</h2>
               <p className="mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">{c.text}</p>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-800 dark:text-slate-100">
+              <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-800 dark:text-slate-100">
                 {c.action} <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
               </span>
             </motion.button>

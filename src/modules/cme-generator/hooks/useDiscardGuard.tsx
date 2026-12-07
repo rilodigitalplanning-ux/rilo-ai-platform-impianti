@@ -39,7 +39,7 @@ export function useDiscardGuard() {
       <div className="w-full max-w-md bg-white dark:bg-[#141414] dark:text-white rounded-3xl shadow-2xl border border-black/10 dark:border-white/10 p-8 space-y-5">
         <div className="flex items-center gap-3">
           <AlertTriangle size={22} className="text-amber-500 shrink-0" />
-          <h2 className="text-sm font-black uppercase tracking-tight">{dirty ? 'Modifiche non salvate' : 'Uscire dal computo?'}</h2>
+          <h2 className="text-sm font-medium">{dirty ? 'Modifiche non salvate' : 'Uscire dal computo?'}</h2>
         </div>
         <p className="text-[12px] opacity-70">
           {dirty
@@ -47,16 +47,16 @@ export function useDiscardGuard() {
             : <>Stai per lasciare il computo{state.projectName ? ` "${state.projectName}"` : ''}. Dovrai riaprirlo dal Banco di Progetti.</>}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
-          <button onClick={close} className="px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5">
+          <button onClick={close} className="px-4 py-2 rounded-lg text-[11px] font-medium border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5">
             Resta qui
           </button>
-          <button onClick={proceed} className="px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest text-red-500 border border-red-500/30 hover:bg-red-500/10">
+          <button onClick={proceed} className="px-4 py-2 rounded-lg text-[11px] font-medium text-red-500 border border-red-500/30 hover:bg-red-500/10">
             {dirty ? 'Esci senza salvare' : 'Esci'}
           </button>
           {dirty && <button
             disabled={isSaving}
             onClick={async () => { if (await save()) proceed(); }}
-            className="px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest text-white disabled:opacity-50"
+            className="px-4 py-2 rounded-lg text-[11px] font-medium text-white disabled:opacity-50"
             style={{ backgroundColor: moduleTheme.accent }}
           >
             {isSaving ? 'Salvataggio…' : 'Salva ed esci'}

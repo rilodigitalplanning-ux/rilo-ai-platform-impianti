@@ -65,8 +65,8 @@ export function ChatView({ selectedId }: ChatViewProps) {
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Context banner */}
       <div className="px-6 py-3 border-b border-gray-200 dark:border-white/5 bg-[#0F3460]/20">
-        <p className="text-xs text-gray-500 dark:text-white/40 uppercase tracking-widest">Elemento selezionato</p>
-        <ExpandableText text={result.descrizioneElemento} className="text-gray-900 dark:text-white font-bold text-sm" />
+        <p className="text-xs text-gray-500 dark:text-white/40">Elemento selezionato</p>
+        <ExpandableText text={result.descrizioneElemento} className="text-gray-900 dark:text-white font-medium text-sm" />
         <p className="text-gray-500 dark:text-white/40 text-xs">{result.edificio} / {result.livello} · €{result.total.toFixed(2)} · {result.status === 'NAO_ENCONTRADO' ? 'NON TROVATO' : result.status}</p>
       </div>
 

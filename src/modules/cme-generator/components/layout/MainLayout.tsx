@@ -24,7 +24,7 @@ export const TABS: { id: AppTab; label: string; icon: React.ReactNode }[] = [
   { id: 'banco-progetti', label: 'Progetti',       icon: <FolderKanban size={14} /> },
 ];
 
-const barBtn = 'flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-semibold transition-colors';
+const barBtn = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[12px] font-medium transition-colors';
 const barBtnIdle = 'border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10';
 
 // Struttura "Ledger": barra superiore con logo e sezioni, barra del progetto con importo e azioni, contenuto a tutta larghezza
@@ -51,7 +51,7 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
         <button onClick={goModules} className="flex items-center gap-2 pr-3 mr-1 border-r border-white/20 h-7" title="Torna ai moduli">
           <Logo className="h-6 w-auto" />
         </button>
-        <span className="hidden md:block text-[10px] uppercase tracking-[0.18em] opacity-60 mr-3">CME Generator</span>
+        <span className="hidden md:block text-[12px] opacity-60 mr-3">CME Generator</span>
         <nav className="flex items-center gap-0.5 overflow-x-auto">
           {TABS.map(tab => {
             const active = activeTab === tab.id;
@@ -59,7 +59,7 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded text-[12px] font-semibold whitespace-nowrap transition-colors ${active ? 'bg-white' : 'text-white/80 hover:bg-white/10'}`}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-[12px] font-medium whitespace-nowrap transition-colors ${active ? 'bg-white' : 'text-white/80 hover:bg-white/10'}`}
                 style={active ? { color: moduleTheme.primary } : undefined}
               >
                 {tab.icon}{tab.label}
@@ -68,7 +68,7 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
           })}
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <button onClick={goModules} className="px-2.5 py-1 rounded text-[11px] font-semibold text-white/80 hover:bg-white/10" title="Torna ai moduli">Moduli</button>
+          <button onClick={goModules} className="px-2.5 py-1 rounded text-[11px] font-medium text-white/80 hover:bg-white/10" title="Torna ai moduli">Moduli</button>
           <button
             onClick={() => setDarkMode(!darkMode)}
             className="p-1.5 rounded hover:bg-white/10 text-white/80"
@@ -95,20 +95,15 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
       {/* Barra del progetto: nome, stato, importo sempre visibile e azioni */}
       {(hasProject || state.projectName) && (
         <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0E1522]">
-          <span className="text-[14px] font-bold truncate max-w-[320px]" title={state.projectName || undefined}>
+          <span className="text-[14px] font-medium truncate max-w-[320px]" title={state.projectName || undefined}>
             {state.projectName || 'Progetto non salvato'}
           </span>
-          {hasProject && unsaved && <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">non salvato</span>}
+          {hasProject && unsaved && <span className="text-[12px] text-amber-700 dark:text-amber-400">non salvato</span>}
           {hasProject && <span className="text-[12px] text-slate-500 dark:text-slate-400">{state.resultados.size.toLocaleString('it-IT')} elementi</span>}
           <div className="ml-auto flex items-center gap-2">
-            <span className="text-[16px] font-bold font-mono tabular-nums" style={{ color: moduleTheme.accent }} title="Importo totale del computo">
+            <span className="text-[16px] font-medium font-mono tabular-nums" style={{ color: moduleTheme.accent }} title="Importo totale del computo">
               {eur(totalAmount)}
             </span>
-            {hasProject && (
-              <button onClick={() => setHierarchyOpen(true)} className={`${barBtn} ${barBtnIdle}`} title="Ordine e nomi dei livelli del progetto">
-                <ListTree size={13} /> Livelli
-              </button>
-            )}
             <button
               onClick={() => setAgentOpen(o => !o)}
               className={`${barBtn} ${agentOpen ? 'text-white border-transparent' : barBtnIdle}`}

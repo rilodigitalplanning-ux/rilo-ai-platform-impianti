@@ -53,14 +53,14 @@ export const ElencoPrezziView: React.FC = () => {
   ];
   const kindBadge = (r: VoceRow) =>
     r.kind === 'nvp'
-      ? <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-cyan-500/15 text-cyan-500">NVP</span>
+      ? <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-cyan-500/15 text-cyan-500">NVP</span>
       : r.kind === 'risorsa'
-        ? <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-violet-500/15 text-violet-500 uppercase" title="Compresa nel prezzo di una NVP: non si somma al totale">{r.tipoRisorsa} in NVP</span>
+        ? <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-violet-500/15 text-violet-500" title="Compresa nel prezzo di una NVP: non si somma al totale">{r.tipoRisorsa} in NVP</span>
         : r.kind === 'nf'
-        ? <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-500/15 text-red-500">NON TROVATO</span>
+        ? <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-red-500/15 text-red-500">NON TROVATO</span>
         : null;
   const conflictBadge = (r: VoceRow) => r.conflitto
-    ? <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-500/15 text-red-500 uppercase" title={'La tariffa deve essere univoca. Testi diversi:\n' + r.descrizioni.join('\n')}>tariffa con testi diversi</span>
+    ? <span className="ml-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-red-500/15 text-red-500" title={'La tariffa deve essere univoca. Testi diversi:\n' + r.descrizioni.join('\n')}>tariffa con testi diversi</span>
     : null;
 
   const nRisorse = rows.filter(r => r.kind === 'risorsa').length;
@@ -82,7 +82,7 @@ export const ElencoPrezziView: React.FC = () => {
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={`px-2.5 py-1 rounded text-[12px] font-semibold transition-colors ${filter === f.id ? 'bg-slate-200 dark:bg-white/15 text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10'}`}
+              className={`px-2.5 py-1 rounded text-[12px] font-medium transition-colors ${filter === f.id ? 'bg-slate-200 dark:bg-white/15 text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10'}`}
               
             >
               {f.label}
@@ -92,7 +92,7 @@ export const ElencoPrezziView: React.FC = () => {
         <span className="text-[12px] text-slate-500 dark:text-slate-400 ml-2">{visible.length} voci</span>
         <button
           onClick={() => setAdding(true)}
-          className="ml-auto flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-semibold text-white hover:opacity-90"
+          className="ml-auto flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-medium text-white hover:opacity-90"
           style={{ backgroundColor: moduleTheme.primary }}
         >
           <Plus size={13} /> Aggiungi
@@ -102,7 +102,7 @@ export const ElencoPrezziView: React.FC = () => {
       <div className="flex-1 overflow-auto custom-scrollbar">
         <table className="w-full text-[11px]">
           <thead className="sticky top-0 bg-slate-50 dark:bg-[#0E1522] z-10">
-            <tr className="text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <tr className="text-left text-[11px] font-medium text-slate-500 dark:text-slate-400">
               <th className="px-4 py-1.5">Codice</th>
               <th className="px-3 py-1.5">Descrizione</th>
               <th className="px-3 py-1.5">UM</th>
@@ -117,7 +117,7 @@ export const ElencoPrezziView: React.FC = () => {
           <tbody>
             {visible.map(r => (
               <tr key={r.key} className="border-t border-slate-100 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
-                <td className="px-4 py-1.5 font-mono font-bold whitespace-nowrap">{r.codice || '—'}</td>
+                <td className="px-4 py-1.5 font-mono font-medium whitespace-nowrap">{r.codice || '—'}</td>
                 <td className="px-3 py-1.5 w-[520px] min-w-[420px]">
                   <ExpandableText text={r.descrizione} lines={2} /> {kindBadge(r)}{conflictBadge(r)}
                 </td>
@@ -126,7 +126,7 @@ export const ElencoPrezziView: React.FC = () => {
                 <td className="px-3 py-1.5 text-right">{r.nElementi}</td>
                 <td className="px-3 py-1.5 text-right whitespace-nowrap">{fmtQty(r.quantita)}</td>
                 <td className="px-3 py-1.5 text-right whitespace-nowrap">€ {fmt(r.valoreUnitario)}</td>
-                <td className="px-3 py-1.5 text-right whitespace-nowrap font-bold">€ {fmt(r.importo)}</td>
+                <td className="px-3 py-1.5 text-right whitespace-nowrap font-medium">€ {fmt(r.importo)}</td>
                 <td className="px-4 py-1.5">
                   <div className="flex justify-end gap-1">
                     <button onClick={() => setReplacing(r)} className="p-1 rounded hover:bg-slate-200 dark:hover:bg-white/10" title="Sostituisci voce">
@@ -147,8 +147,8 @@ export const ElencoPrezziView: React.FC = () => {
       </div>
 
       <div className="flex items-center justify-between px-4 py-1.5 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0E1522] shrink-0">
-        <span className="text-[10px] opacity-40 uppercase tracking-widest">Totale computo{nRisorse > 0 ? ' · le righe Manodopera/Noleggi sono comprese nelle NVP' : ''}</span>
-        <span className="text-sm font-black" style={{ color: moduleTheme.accent }}>€ {fmt(totalAmount)}</span>
+        <span className="text-[11px] opacity-40">Totale computo{nRisorse > 0 ? ' · le righe Manodopera/Noleggi sono comprese nelle NVP' : ''}</span>
+        <span className="text-sm font-medium" style={{ color: moduleTheme.accent }}>€ {fmt(totalAmount)}</span>
       </div>
 
       {replacing && (

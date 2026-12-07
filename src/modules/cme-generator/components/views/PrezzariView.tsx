@@ -59,12 +59,12 @@ export const PrezzariView: React.FC = () => {
 
   const totalVoci =prezzari.reduce((s, p) => s + p.totalVoci, 0);
 
-  const btn = 'flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-semibold transition-colors';
+  const btn = 'flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-medium transition-colors';
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-[#0B1018] text-slate-900 dark:text-slate-100">
       <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b border-slate-200 dark:border-white/10">
-        <h2 className="text-[14px] font-bold">Prezzari</h2>
+        <h2 className="text-[14px] font-medium">Prezzari</h2>
         <span className="text-[12px] text-slate-500 dark:text-slate-400">
           {loading ? 'Caricamento…' : `${prezzari.length} nel database · ${totalVoci.toLocaleString('it-IT')} voci · condivisi con tutti gli utenti`}
         </span>
@@ -93,7 +93,7 @@ export const PrezzariView: React.FC = () => {
         {!loading && !error && prezzari.length === 0 && (
           <div className="text-center py-20 text-slate-500 dark:text-slate-400">
             <Library size={32} className="mx-auto opacity-30 mb-3" />
-            <p className="text-sm font-semibold">Nessun prezzario caricato</p>
+            <p className="text-sm font-medium">Nessun prezzario caricato</p>
             <p className="text-[12px] mt-1">Carica un file Excel o PDF per iniziare.</p>
           </div>
         )}
@@ -102,9 +102,9 @@ export const PrezzariView: React.FC = () => {
           <table className="w-full text-[12px] border-collapse">
             <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0E1522]">
               <tr className="text-left text-[11px] text-slate-500 dark:text-slate-400">
-                <th className="px-4 py-1.5 font-semibold border-b border-slate-200 dark:border-white/10">Nome</th>
-                <th className="py-1.5 font-semibold text-right border-b border-slate-200 dark:border-white/10 w-32">Voci</th>
-                <th className="py-1.5 pl-6 font-semibold border-b border-slate-200 dark:border-white/10 w-44">Caricato il</th>
+                <th className="px-4 py-1.5 font-medium border-b border-slate-200 dark:border-white/10">Nome</th>
+                <th className="py-1.5 font-medium text-right border-b border-slate-200 dark:border-white/10 w-32">Voci</th>
+                <th className="py-1.5 pl-6 font-medium border-b border-slate-200 dark:border-white/10 w-44">Caricato il</th>
                 <th className="px-4 py-1.5 border-b border-slate-200 dark:border-white/10 w-20" />
               </tr>
             </thead>
@@ -112,7 +112,7 @@ export const PrezzariView: React.FC = () => {
               {prezzari.map(p => (
                 <tr key={p.id} className="border-t border-slate-100 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
                   <td className="px-4 py-1.5">
-                    <div className="flex items-center gap-2 font-semibold">
+                    <div className="flex items-center gap-2 font-medium">
                       <Library size={14} className="shrink-0" style={{ color: moduleTheme.accent }} />
                       {editingId === p.id ? (
                         <input

@@ -16,7 +16,7 @@ export function DashboardTab({ results, hierarchy }: { results: ResultadoItem[];
         {cards.map(({ label, value, color }) => (
           <div key={label} className="bg-white dark:bg-[#101827] border border-slate-200 dark:border-white/10 rounded-lg p-3">
             <p className="text-[12px] text-slate-500 dark:text-slate-400 mb-1">{label}</p>
-            <p className="text-xl font-bold font-mono tabular-nums" style={{ color }}>{value}</p>
+            <p className="text-xl font-medium font-mono tabular-nums" style={{ color }}>{value}</p>
           </div>
         ))}
       </div>

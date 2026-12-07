@@ -14,7 +14,7 @@ import type { NvpDetails } from '../../services/pricing';
 const Badge: React.FC<{ tone: 'amber' | 'red'; children: React.ReactNode; title?: string }> = ({ tone, children, title }) => (
   <span
     title={title}
-    className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${tone === 'red' ? 'bg-red-500/15 text-red-500' : 'bg-amber-500/15 text-amber-500'}`}
+    className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${tone === 'red' ? 'bg-red-500/15 text-red-500' : 'bg-amber-500/15 text-amber-500'}`}
   >{children}</span>
 );
 
@@ -76,7 +76,7 @@ export const AnalisiPrezziView: React.FC = () => {
           <button
             key={label}
             onClick={() => set(v => !v)}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-[12px] font-semibold transition-colors ${on ? 'bg-slate-200 dark:bg-white/15 text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10'}`}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-[12px] font-medium transition-colors ${on ? 'bg-slate-200 dark:bg-white/15 text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10'}`}
             
           >
             <AlertTriangle size={12} /> {label} ({n})
@@ -87,14 +87,14 @@ export const AnalisiPrezziView: React.FC = () => {
 
       {nConflitti > 0 && (
         <div className="mx-6 mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-1.5 text-[12px] text-red-600 dark:text-red-400 shrink-0">
-          <p className="font-bold flex items-center gap-2"><AlertTriangle size={14} /> {nConflitti} tariff{nConflitti === 1 ? 'a' : 'e'} con testi descrittivi diversi</p>
+          <p className="font-medium flex items-center gap-2"><AlertTriangle size={14} /> {nConflitti} tariff{nConflitti === 1 ? 'a' : 'e'} con testi descrittivi diversi</p>
           <p className="opacity-80 mt-1">La tariffa deve essere univoca: lo stesso codice identifica la stessa voce. Apri le righe segnalate per vedere gli elementi coinvolti e correggi il codice o la descrizione.</p>
         </div>
       )}
 
       {issues.duplicati.length > 0 && (
         <div className="mx-6 mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-[12px] text-amber-700 dark:text-amber-400 shrink-0">
-          <p className="font-bold flex items-center gap-2"><AlertTriangle size={14} /> {issues.duplicati.length} possibil{issues.duplicati.length === 1 ? 'e duplicato' : 'i duplicati'}: stessa descrizione con tariffe diverse</p>
+          <p className="font-medium flex items-center gap-2"><AlertTriangle size={14} /> {issues.duplicati.length} possibil{issues.duplicati.length === 1 ? 'e duplicato' : 'i duplicati'}: stessa descrizione con tariffe diverse</p>
           <ul className="opacity-90 mt-1 list-disc pl-5">
             {issues.duplicati.slice(0, 5).map(d => (
               <li key={d.descrizione}>"{d.descrizione}" — {d.gruppi.map(g => g.codice || '—').join(', ')}</li>
@@ -107,13 +107,13 @@ export const AnalisiPrezziView: React.FC = () => {
       <div className="flex-1 overflow-auto custom-scrollbar">
         {groups.length === 0 ? (
           <div className="py-24 text-center opacity-50">
-            <p className="text-sm font-bold">Nessuna NVP nel progetto</p>
+            <p className="text-sm font-medium">Nessuna NVP nel progetto</p>
             <p className="text-[11px] mt-1">Le NVP compaiono qui quando un elemento ha una tariffa NVP o quando sostituisci una voce con una NVP dall'Elenco Prezzi.</p>
           </div>
         ) : (
           <table className="w-full text-[11px]">
             <thead className="sticky top-0 bg-slate-50 dark:bg-[#0E1522] z-10">
-              <tr className="text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <tr className="text-left text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 <th className="px-3 py-1.5 w-8" />
                 <th className="px-3 py-1.5">Tariffa</th>
                 <th className="px-3 py-1.5">Descrizione</th>
@@ -138,7 +138,7 @@ export const AnalisiPrezziView: React.FC = () => {
                           className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10" title="Mostra gli elementi"
                         >{isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button>
                       </td>
-                      <td className="px-3 py-1.5 font-mono font-bold whitespace-nowrap">{g.codice || '—'}</td>
+                      <td className="px-3 py-1.5 font-mono font-medium whitespace-nowrap">{g.codice || '—'}</td>
                       <td className="px-3 py-1.5 w-[440px] min-w-[340px]">
                         <ExpandableText text={g.descrizioni[0]} lines={2} />{' '}
                         <span className="inline-flex flex-wrap gap-1">
@@ -151,7 +151,7 @@ export const AnalisiPrezziView: React.FC = () => {
                       <td className="px-3 py-1.5 text-right whitespace-nowrap">{fmtQty(g.qty)}</td>
                       <td className="px-3 py-1.5">{g.entries[0].result.unidade}</td>
                       <td className="px-3 py-1.5 text-right whitespace-nowrap">{g.prezzo === null ? <span className="opacity-50">vari</span> : `€ ${fmt(g.prezzo)}`}</td>
-                      <td className="px-3 py-1.5 text-right whitespace-nowrap font-bold">€ {fmt(g.importo)}</td>
+                      <td className="px-3 py-1.5 text-right whitespace-nowrap font-medium">€ {fmt(g.importo)}</td>
                       <td className="px-3 py-1.5 opacity-70 max-w-[180px] truncate">{g.entries[0].fonte}</td>
                       <td className="px-4 py-1.5 text-right"><Pencil size={13} className="inline opacity-50" /></td>
                     </tr>
@@ -183,10 +183,10 @@ export const AnalisiPrezziView: React.FC = () => {
       </div>
 
       <div className="flex items-center justify-between px-4 py-1.5 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0E1522] shrink-0">
-        <span className="text-[10px] opacity-40 uppercase tracking-widest">
+        <span className="text-[11px] opacity-40">
           Importo NVP: € {fmt(nvpTotal)} · {totalAmount > 0 ? Math.round((nvpTotal / totalAmount) * 100) : 0}% del computo
         </span>
-        <span className="text-sm font-black" style={{ color: moduleTheme.accent }}>€ {fmt(totalAmount)}</span>
+        <span className="text-sm font-medium" style={{ color: moduleTheme.accent }}>€ {fmt(totalAmount)}</span>
       </div>
 
       {editing && (

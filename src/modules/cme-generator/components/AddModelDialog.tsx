@@ -137,7 +137,7 @@ export const AddModelDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =
         className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-[#141414] rounded-3xl shadow-2xl border border-black/10 dark:border-white/10 dark:text-white"
       >
         <div className="flex items-center justify-between px-8 py-5 border-b border-black/10 dark:border-white/10">
-          <h2 className="text-sm font-black uppercase tracking-tight">Aggiungi modello al computo</h2>
+          <h2 className="text-sm font-medium">Aggiungi modello al computo</h2>
           <button onClick={onClose} disabled={!!busy} className="p-2 opacity-40 hover:opacity-100 rounded-full hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-20"><X size={18} /></button>
         </div>
 
@@ -170,7 +170,7 @@ export const AddModelDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =
                 <div className="flex items-center gap-2">
                   <input
                     value={m.nome} onChange={e => setModels(prev => prev.map(x => (x.id === m.id ? { ...x, nome: e.target.value } : x)))}
-                    disabled={!!busy} className={`${inputCls} flex-1 font-bold`} placeholder="Nome del modello"
+                    disabled={!!busy} className={`${inputCls} flex-1 font-medium`} placeholder="Nome del modello"
                   />
                   <button onClick={() => setModels(prev => prev.filter(x => x.id !== m.id))} disabled={!!busy} className="p-2 opacity-40 hover:opacity-100"><X size={14} /></button>
                 </div>
@@ -186,11 +186,11 @@ export const AddModelDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =
             );
           })}
           {duplicatedName && <p className="text-[11px] text-red-500">I modelli devono avere nomi diversi e non vuoti.</p>}
-          {existingModels.length > 0 && <p className="text-[10px] opacity-40">Modelli nel progetto: {existingModels.join(', ')}</p>}
+          {existingModels.length > 0 && <p className="text-[11px] opacity-40">Modelli nel progetto: {existingModels.join(', ')}</p>}
 
           {models.length > 0 && (
             <div className="flex items-center gap-3">
-              <label className="text-[10px] font-bold uppercase tracking-widest opacity-50">Prezzario</label>
+              <label className="text-[11px] font-medium opacity-50">Prezzario</label>
               <select
                 value={prezzarioId ?? ''} onChange={e => setPrezzarioId(Number(e.target.value))} disabled={!!busy}
                 className={`${inputCls} flex-1`}
@@ -203,10 +203,10 @@ export const AddModelDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =
 
         <div className="flex items-center justify-end gap-2 px-8 py-5 border-t border-black/10 dark:border-white/10">
           {busy && <span className="mr-auto flex items-center gap-2 text-[11px] opacity-60"><Loader2 size={13} className="animate-spin" />{busy}</span>}
-          <button onClick={onClose} disabled={!!busy} className="px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40">Annulla</button>
+          <button onClick={onClose} disabled={!!busy} className="px-4 py-2 rounded-lg text-[11px] font-medium border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40">Annulla</button>
           <button
             onClick={() => void run()} disabled={!canRun}
-            className="flex items-center gap-2 px-5 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest text-white disabled:opacity-30"
+            className="flex items-center gap-2 px-5 py-2 rounded-lg text-[11px] font-medium text-white disabled:opacity-30"
             style={{ backgroundColor: moduleTheme.accent }}
           ><Plus size={13} /> Aggiungi al computo</button>
         </div>

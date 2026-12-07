@@ -41,9 +41,9 @@ export const DashboardRiepilogo: React.FC<{ results: ResultadoItem[]; hierarchy:
       {/* Filtri: una sezione per livello WBS e per categoria */}
       <div className="bg-white dark:bg-[#101827] border border-slate-200 dark:border-white/10 rounded-lg p-3 space-y-4 max-h-[640px] overflow-y-auto custom-scrollbar">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold tracking-widest text-gray-500 dark:text-white/40 uppercase">Selezione</h3>
+          <h3 className="text-xs font-medium text-gray-500 dark:text-white/40">Selezione</h3>
           {nActive > 0 && (
-            <button onClick={() => setSel({})} className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#E94560] hover:opacity-80">
+            <button onClick={() => setSel({})} className="flex items-center gap-1 text-[11px] font-medium text-[#E94560] hover:opacity-80">
               <X size={12} /> Azzera ({nActive})
             </button>
           )}
@@ -57,9 +57,9 @@ export const DashboardRiepilogo: React.FC<{ results: ResultadoItem[]; hierarchy:
           return (
             <div key={dim}>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 dark:text-white/50">{dimLabel(dim)} <span className="opacity-50">({values.length})</span></p>
+                <p className="text-[11px] font-medium text-gray-500 dark:text-white/50">{dimLabel(dim)} <span className="opacity-50">({values.length})</span></p>
                 {picked.length > 0 && (
-                  <button onClick={() => clearDim(dim)} className="text-[10px] text-gray-500 dark:text-white/40 hover:text-gray-800 dark:hover:text-white">tutti</button>
+                  <button onClick={() => clearDim(dim)} className="text-[11px] text-gray-500 dark:text-white/40 hover:text-gray-800 dark:hover:text-white">tutti</button>
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
@@ -68,7 +68,7 @@ export const DashboardRiepilogo: React.FC<{ results: ResultadoItem[]; hierarchy:
                   return (
                     <button key={v.key} onClick={() => toggle(dim, v.key)} className={`${chip} ${on ? chipOn : chipOff} flex items-center justify-between gap-2`}>
                       <span className="truncate">{v.key}</span>
-                      <span className={`shrink-0 text-[10px] ${on ? 'text-white/80' : 'opacity-50'}`}>{eur(v.total)}</span>
+                      <span className={`shrink-0 text-[11px] ${on ? 'text-white/80' : 'opacity-50'}`}>{eur(v.total)}</span>
                     </button>
                   );
                 })}
@@ -82,27 +82,27 @@ export const DashboardRiepilogo: React.FC<{ results: ResultadoItem[]; hierarchy:
       <div className="space-y-3 min-w-0">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="bg-white dark:bg-[#101827] border border-slate-200 dark:border-white/10 rounded-lg p-3">
-            <p className="text-gray-500 dark:text-white/40 text-xs uppercase tracking-widest mb-2">Totale selezione</p>
-            <p className="text-xl font-bold font-mono tabular-nums text-[#E94560]">{eur(selTotal)}</p>
+            <p className="text-gray-500 dark:text-white/40 text-xs mb-2">Totale selezione</p>
+            <p className="text-xl font-medium font-mono tabular-nums text-[#E94560]">{eur(selTotal)}</p>
           </div>
           <div className="bg-white dark:bg-[#101827] border border-slate-200 dark:border-white/10 rounded-lg p-3">
-            <p className="text-gray-500 dark:text-white/40 text-xs uppercase tracking-widest mb-2">Elementi</p>
-            <p className="text-xl font-bold font-mono tabular-nums text-gray-900 dark:text-white">{filtered.length} <span className="text-sm font-medium opacity-40">/ {results.length}</span></p>
+            <p className="text-gray-500 dark:text-white/40 text-xs mb-2">Elementi</p>
+            <p className="text-xl font-medium font-mono tabular-nums text-gray-900 dark:text-white">{filtered.length} <span className="text-sm font-medium opacity-40">/ {results.length}</span></p>
           </div>
           <div className="bg-white dark:bg-[#101827] border border-slate-200 dark:border-white/10 rounded-lg p-3">
-            <p className="text-gray-500 dark:text-white/40 text-xs uppercase tracking-widest mb-2">% del computo</p>
-            <p className="text-xl font-bold font-mono tabular-nums text-gray-900 dark:text-white">{pct(selTotal, projectTotal)}</p>
+            <p className="text-gray-500 dark:text-white/40 text-xs mb-2">% del computo</p>
+            <p className="text-xl font-medium font-mono tabular-nums text-gray-900 dark:text-white">{pct(selTotal, projectTotal)}</p>
           </div>
         </div>
 
         <div className="bg-white dark:bg-[#101827] border border-slate-200 dark:border-white/10 rounded-lg p-3">
           <div className="flex flex-wrap items-center gap-3 mb-5">
-            <h3 className="text-xs font-bold tracking-widest text-gray-500 dark:text-white/40 uppercase">Raggruppa per</h3>
+            <h3 className="text-xs font-medium text-gray-500 dark:text-white/40">Raggruppa per</h3>
             <div className="flex flex-wrap gap-1">
               {dims.map(d => (
                 <button
                   key={d} onClick={() => setGroupBy(d)}
-                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-colors ${groupBy === d ? 'bg-[#E94560] text-white' : 'text-gray-600 dark:text-white/50 hover:bg-gray-200 dark:hover:bg-white/10'}`}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${groupBy === d ? 'bg-[#E94560] text-white' : 'text-gray-600 dark:text-white/50 hover:bg-gray-200 dark:hover:bg-white/10'}`}
                 >{dimLabel(d)}</button>
               ))}
             </div>

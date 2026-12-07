@@ -133,7 +133,7 @@ export function SetupView({
 
       {/* ── Step 1: CSV da Revit ─────────────────────────────────────────────── */}
       <section>
-        <h2 className="text-sm font-bold tracking-widest text-gray-500 dark:text-white/40 uppercase mb-4">
+        <h2 className="text-sm font-medium text-gray-500 dark:text-white/40 mb-4">
           1 — CSV da Revit
         </h2>
         <div
@@ -146,7 +146,7 @@ export function SetupView({
           <div className="text-center">
             <p className="text-gray-600 dark:text-white/60 text-sm">Trascina o clicca per selezionare il file da Revit (.csv o .xlsx); più file .xlsx = più modelli (es. FM e LUCE)</p>
             {state.elementos.length > 0 && (
-              <p className="text-[#E94560] font-bold mt-2">✓ {state.elementos.length} elementi caricati</p>
+              <p className="text-[#E94560] font-medium mt-2">✓ {state.elementos.length} elementi caricati</p>
             )}
           </div>
           <input ref={csvRef} type="file" accept=".csv,.xlsx" multiple className="hidden"
@@ -156,7 +156,7 @@ export function SetupView({
 
       {/* ── Step 2: Seleziona Prezzari ────────────────────────────────────── */}
       <section>
-        <h2 className="text-sm font-bold tracking-widest text-gray-500 dark:text-white/40 uppercase mb-4">
+        <h2 className="text-sm font-medium text-gray-500 dark:text-white/40 mb-4">
           2 — Seleziona il prezzario
         </h2>
 
@@ -176,7 +176,7 @@ export function SetupView({
             {(user.role === 'admin') && (
               <button
                 onClick={onGoToSettings}
-                className="flex items-center gap-2 px-4 py-2 bg-gray-200 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/20 rounded-xl text-sm font-bold transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-gray-200 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/20 rounded-xl text-sm font-medium transition-colors"
               >
                 <Settings size={15} />
                 Vai alle Impostazioni
@@ -186,7 +186,7 @@ export function SetupView({
         ) : (
           <div className="max-w-xl bg-gray-100 dark:bg-white/5 border border-gray-300 dark:border-white/10 rounded-2xl p-5 space-y-3">
             <div>
-              <label className="block text-xs font-bold tracking-widest uppercase text-gray-500 dark:text-white/50 mb-0.5">Prezzario</label>
+              <label className="block text-xs font-medium text-gray-500 dark:text-white/50 mb-0.5">Prezzario</label>
               <p className="text-gray-400 dark:text-white/25 text-[11px]">Le voci della scheda CME vengono confrontate con questo prezzario e ne prendono i prezzi</p>
             </div>
             <select
@@ -210,7 +210,7 @@ export function SetupView({
           Non hai una scheda Excel?{' '}
           <button
             onClick={() => guard(() => { createEmpty(); onCreatedEmpty(); })}
-            className="font-semibold text-slate-800 underline underline-offset-2 hover:text-slate-950 dark:text-slate-100"
+            className="font-medium text-slate-800 underline underline-offset-2 hover:text-slate-950 dark:text-slate-100"
           >Crea un computo vuoto</button>
           {' '}e inserisci le voci a mano.
         </div>
@@ -220,7 +220,7 @@ export function SetupView({
           disabled={!canProcess}
           whileHover={canProcess ? { scale: 1.02 } : undefined}
           whileTap={canProcess ? { scale: 0.98 } : undefined}
-          className={`flex items-center gap-3 px-8 py-4 rounded-2xl font-black text-sm tracking-widest uppercase transition-all
+          className={`flex items-center gap-3 px-8 py-4 rounded-2xl font-medium text-sm transition-all
             ${canProcess
               ? 'bg-gradient-to-r from-[#0F3460] to-[#E94560] text-white shadow-2xl shadow-[#E94560]/20 hover:shadow-[#E94560]/40'
               : 'bg-gray-200 dark:bg-white/5 text-gray-400 dark:text-white/20 cursor-not-allowed'

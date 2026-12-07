@@ -67,7 +67,7 @@ export const AgentPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       <div className="h-16 shrink-0 flex items-center justify-between px-4 border-b border-black/5 dark:border-white/5">
         <div className="flex items-center gap-2">
           <Sparkles size={16} style={{ color: moduleTheme.accent }} />
-          <h3 className="text-[11px] font-bold uppercase tracking-widest">Assistente IA</h3>
+          <h3 className="text-[11px] font-medium">Assistente IA</h3>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -108,7 +108,7 @@ export const AgentPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             >
               {m.content}
               {m.meta && (
-                <p className="mt-2 pt-2 border-t border-black/10 dark:border-white/10 text-[10px] font-bold opacity-70">
+                <p className="mt-2 pt-2 border-t border-black/10 dark:border-white/10 text-[11px] font-medium opacity-70">
                   {m.meta.modificati} modificati{m.meta.eliminati ? ` · ${m.meta.eliminati} eliminati` : ''} · {eur(m.meta.prima)} → {eur(m.meta.dopo)}
                 </p>
               )}

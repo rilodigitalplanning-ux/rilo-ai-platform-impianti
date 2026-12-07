@@ -104,12 +104,12 @@ export function ProjectsView({ onNext, onImported, onOpened }: ProjectsViewProps
   }
 
   const fmtDate = (iso: string) => new Date(iso).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
-  const btn = 'flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-semibold transition-colors';
+  const btn = 'flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-medium transition-colors';
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-[#0B1018] text-slate-900 dark:text-slate-100">
       <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b border-slate-200 dark:border-white/10">
-        <h2 className="text-[14px] font-bold">Progetti</h2>
+        <h2 className="text-[14px] font-medium">Progetti</h2>
         <span className="text-[12px] text-slate-500 dark:text-slate-400">{projects.length} computi salvati</span>
         <input
           ref={fileRef} type="file" accept=".xpwe,.xml" className="hidden"
@@ -148,16 +148,16 @@ export function ProjectsView({ onNext, onImported, onOpened }: ProjectsViewProps
         ) : projects.length === 0 ? (
           <div className="flex flex-col items-center justify-center text-center p-16 text-slate-500 dark:text-slate-400">
             <Folder size={40} className="mb-3 opacity-40" />
-            <h3 className="font-semibold mb-1">Nessun progetto trovato</h3>
+            <h3 className="font-medium mb-1">Nessun progetto trovato</h3>
             <p className="text-[12px] max-w-md">Non hai ancora computi salvati. Inizia un nuovo progetto caricando il file di Revit o importando un XPWE.</p>
           </div>
         ) : (
           <table className="w-full text-[12px] border-collapse">
             <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0E1522]">
               <tr className="text-left text-[11px] text-slate-500 dark:text-slate-400">
-                <th className="px-4 py-1.5 font-semibold border-b border-slate-200 dark:border-white/10">Nome</th>
-                <th className="py-1.5 font-semibold border-b border-slate-200 dark:border-white/10 w-44">Aggiornato</th>
-                <th className="py-1.5 font-semibold border-b border-slate-200 dark:border-white/10 w-44">Creato</th>
+                <th className="px-4 py-1.5 font-medium border-b border-slate-200 dark:border-white/10">Nome</th>
+                <th className="py-1.5 font-medium border-b border-slate-200 dark:border-white/10 w-44">Aggiornato</th>
+                <th className="py-1.5 font-medium border-b border-slate-200 dark:border-white/10 w-44">Creato</th>
                 <th className="py-1.5 px-4 border-b border-slate-200 dark:border-white/10 w-44" />
               </tr>
             </thead>
@@ -165,7 +165,7 @@ export function ProjectsView({ onNext, onImported, onOpened }: ProjectsViewProps
               {projects.map(p => (
                 <tr key={p.id} className="border-t border-slate-100 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
                   <td className="px-4 py-1.5">
-                    <button onClick={() => handleLoadProject(p)} className="flex items-center gap-2 font-semibold hover:underline text-left" title={p.name}>
+                    <button onClick={() => handleLoadProject(p)} className="flex items-center gap-2 font-medium hover:underline text-left" title={p.name}>
                       <FolderOpen size={14} className="text-[#E94560] shrink-0" />
                       <span className="truncate max-w-[520px]">{p.name}</span>
                     </button>

@@ -87,12 +87,12 @@ export const VocePicker: React.FC<Props> = ({ selected, onSelect, initialQuery =
               style={isSel ? { backgroundColor: `${moduleTheme.accent}1a` } : undefined}
             >
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold font-mono">{h.codice} <span className="font-sans font-normal opacity-40">· {h.prezzario}</span></p>
+                <p className="text-[11px] font-medium font-mono">{h.codice} <span className="font-sans font-normal opacity-40">· {h.prezzario}</span></p>
                 <ExpandableText text={h.descrizione} lines={2} className="text-[11px] opacity-70" />
               </div>
               <div className="text-right shrink-0">
-                <p className="text-[12px] font-black">€ {fmt(h.valore)}</p>
-                <p className="text-[10px] opacity-40">{h.um}</p>
+                <p className="text-[12px] font-medium">€ {fmt(h.valore)}</p>
+                <p className="text-[11px] opacity-40">{h.um}</p>
               </div>
               {isSel && <Check size={14} className="mt-1 shrink-0" style={{ color: moduleTheme.accent }} />}
             </button>
