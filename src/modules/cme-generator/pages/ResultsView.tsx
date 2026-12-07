@@ -3,7 +3,7 @@ import { activeItems, dimensionValue, labelOf } from '../lib/hierarchy';
 import { allGroupKeys, buildLedgerRows } from '../lib/ledger';
 import { eur } from '../lib/format';
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { Download, Search, FilePlus2, ChevronDown, FileSpreadsheet, FileCode2, Layers, Pencil, Trash2, Repeat, Hash, ChevronsUpDown, FolderInput, MessageSquare, SquarePen } from 'lucide-react';
+import { Download, Search, FilePlus2, ChevronDown, FileSpreadsheet, FileCode2, Layers, Pencil, Trash2, Repeat, Hash, ChevronsUpDown, FolderInput, MessageSquare, SquarePen, SlidersHorizontal } from 'lucide-react';
 import { useCme } from '../context/CmeContext';
 import { useApp } from '../context/AppContext';
 import { exportExcel } from '../services/excelExporter';
@@ -15,6 +15,9 @@ import { hasTemplate } from '../services/templateService';
 import { LedgerTable } from '../components/results/LedgerTable';
 import { TotalsByTab, LivelloTab } from '../components/results/AggregateTabs';
 import { DashboardTab } from '../components/results/DashboardTab';
+import { InspectorPanel } from '../components/results/InspectorPanel';
+import { CommandPalette, type PaletteCommand } from '../components/results/CommandPalette';
+import { LevelTree, type TreeSel } from '../components/results/LevelTree';
 import { NvpBuilderModal } from '../components/NvpBuilderModal';
 import { buildNvpResult } from '../services/claudeService';
 import { ContextMenu, type MenuItem } from '../components/ContextMenu';
@@ -37,6 +40,9 @@ export function ResultsView({ onSelectElement }: ResultsViewProps) {
   const [filterBim, setFilterBim] = useState<'ALL' | 'BIM ON' | 'BIM OFF'>('ALL');
   const [isExporting, setIsExporting] = useState(false);
   const [exportMenu, setExportMenu] = useState(false);
+  const [viewMenu, setViewMenu] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [treeSel, setTreeSel] = useState<TreeSel>({});
   const [addModelOpen, setAddModelOpen] = useState(false);
   const { setHierarchyOpen, showToast } = useApp();
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
@@ -56,6 +62,7 @@ export function ResultsView({ onSelectElement }: ResultsViewProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(o => !o); return; }
       if (e.key === 'Escape' && !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) setSelected(new Set());
     };
     window.addEventListener('keydown', onKey);
@@ -196,15 +203,17 @@ Puoi annullare con Ctrl+Z.`)) return;
     }
   };
 
+  const treeIds = useMemo(() => activeItems(hierarchy).map(l => l.id), [hierarchy]);
   const filtered = useMemo(() => {
     return results.filter(r => {
       const matchSearch = !search || [r.descrizioneElemento, r.edificio, r.livello, r.zona, r.categoria]
         .some(f => f.toLowerCase().includes(search.toLowerCase()));
       const matchStatus = filterStatus === 'ALL' || r.status === filterStatus;
       const matchBim = filterBim === 'ALL' || (r.bimStatus ?? 'BIM ON') === filterBim;
-      return matchSearch && matchStatus && matchBim;
+      const matchTree = !treeSel.l1 || ((dimensionValue(r, treeIds[0]) || '—') === treeSel.l1 && (!treeSel.l2 || (dimensionValue(r, treeIds[1]) || '—') === treeSel.l2));
+      return matchSearch && matchStatus && matchBim && matchTree;
     });
-  }, [results, search, filterStatus, filterBim]);
+  }, [results, search, filterStatus, filterBim, treeSel, treeIds]);
   const nBimOff = results.filter(r => r.bimStatus === 'BIM OFF').length;
 
   const cols = useMemo(() => activeItems(hierarchy), [hierarchy]);
@@ -226,6 +235,25 @@ Puoi annullare con Ctrl+Z.`)) return;
   const toggleGroup = (key: string) => setCollapsed(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
   const nStatus = (s: StatusItem) => results.filter(r => r.status === s).length;
 
+  const selectedItems = results.filter(r => selected.has(r.idElemento));
+  const commands: PaletteCommand[] = [
+    { id: 'ins', label: 'Inserisci voce nel computo', run: () => setInserting({}) },
+    { id: 'mod', label: 'Aggiungi modello Revit', run: () => setAddModelOpen(true) },
+    { id: 'xls', label: 'Esporta in Excel', hint: '.xlsx', run: () => { void handleExport(); } },
+    { id: 'xpw', label: 'Esporta in XPWE (PriMus)', hint: '.xpwe', run: () => handleExportXpwe() },
+    { id: 'lev', label: 'Modifica i livelli', run: () => setHierarchyOpen(true) },
+    { id: 'col', label: 'Comprimi tutto', run: () => setCollapsed(new Set(allGroupKeys(filtered, cols))) },
+    { id: 'exp', label: 'Espandi tutto', run: () => setCollapsed(new Set()) },
+    { id: 'hid', label: 'Nascondi le voci di prezzario', run: () => setHiddenVoci(new Set(filtered.map(r => r.idElemento))) },
+    { id: 'shw', label: 'Mostra le voci di prezzario', run: () => setHiddenVoci(new Set()) },
+    ...(selectedItems.length > 0 ? [
+      { id: 'mov', label: `Cambia posizione (${selectedItems.length})`, run: () => setMoving(selectedItems.map(r => r.idElemento)) },
+      { id: 'del', label: `Elimina (${selectedItems.length})`, run: () => askDelete(selectedItems.map(r => r.idElemento), selectedItems.length === 1 ? selectedItems[0].descrizioneElemento : `${selectedItems.length} elementi`) },
+    ] : []),
+    ...TABS.map(t => ({ id: `tab-${t.id}`, label: `Vai a ${t.label}`, run: () => setTab(t.id) })),
+    ...results.slice(0, 400).map(r => ({ id: `el-${r.idElemento}`, label: r.descrizioneElemento, hint: eur(r.total), run: () => { setTab('computo'); setSelected(new Set([r.idElemento])); anchor.current = r.idElemento; } })),
+  ];
+
   const FILTERS: { id: StatusItem | 'ALL'; label: string; n?: number }[] = [
     { id: 'ALL', label: 'Tutte', n: results.length },
     { id: 'OK', label: 'OK', n: nStatus('OK') },
@@ -234,7 +262,7 @@ Puoi annullare con Ctrl+Z.`)) return;
     { id: 'NAO_ENCONTRADO', label: 'Non trovate', n: nStatus('NAO_ENCONTRADO') },
   ];
 
-  const toolBtn = 'flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-semibold transition-colors border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10';
+  const toolBtn = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[12px] font-medium transition-colors border-slate-200 dark:border-white/10 bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5';
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-[#0B1018] text-slate-900 dark:text-slate-100">
@@ -244,10 +272,70 @@ Puoi annullare con Ctrl+Z.`)) return;
           {TABS.map(t => (
             <button
               key={t.id} onClick={() => setTab(t.id)}
-              className={`px-3 py-1 rounded text-[12px] font-semibold transition-colors ${tab === t.id ? 'bg-slate-200 dark:bg-white/15 text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10'}`}
+              className={`px-2.5 py-1 rounded-md text-[12px] transition-colors ${tab === t.id ? 'bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5'}`}
             >{t.label}</button>
           ))}
         </div>
+        {tab === 'computo' && (
+          <>
+            <span className="h-5 w-px bg-slate-200 dark:bg-white/10" aria-hidden="true" />
+            <div className="flex items-center gap-0.5" role="group" aria-label="Filtra per stato">
+              {FILTERS.map(f => (
+                <button
+                  key={f.id} onClick={() => setFilterStatus(f.id)}
+                  className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[12px] transition-colors ${filterStatus === f.id ? 'bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5'} ${f.id === 'NAO_ENCONTRADO' && (f.n ?? 0) > 0 ? 'text-red-700 dark:text-red-400' : ''}`}
+                >{f.label}<span className="font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">{f.n}</span></button>
+              ))}
+            </div>
+            {nBimOff > 0 && (
+              <div className="flex items-center gap-0.5 pl-2 border-l border-slate-200 dark:border-white/10">
+                {([['ALL', 'Tutti'], ['BIM ON', `BIM ON ${results.length - nBimOff}`], ['BIM OFF', `BIM OFF ${nBimOff}`]] as const).map(([id, label]) => (
+                  <button
+                    key={id} onClick={() => setFilterBim(id)}
+                    className={`px-2 py-1 rounded-md text-[12px] transition-colors ${filterBim === id ? 'bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5'}`}
+                  >{label}</button>
+                ))}
+              </div>
+            )}
+            <div className="relative">
+              <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca"
+                className="w-40 bg-transparent border border-slate-200 dark:border-white/10 rounded-md pl-7 pr-2 py-1 text-[12px] text-slate-900 dark:text-white outline-none transition-colors focus:border-[#0F3460]"
+              />
+            </div>
+            <div className="relative">
+              <button onClick={() => setViewMenu(o => !o)} className={toolBtn} title="Livelli, espandi e comprimi, mostra o nascondi le voci">
+                <SlidersHorizontal size={13} /> Vista
+              </button>
+              {viewMenu && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setViewMenu(false)} />
+                  <div className="absolute right-0 mt-1 w-64 z-50 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141C2B] shadow-xl py-1 text-[12px] text-slate-700 dark:text-slate-200">
+                    <div className="px-3 pt-1.5 pb-1 text-[11px] text-slate-400">Livelli</div>
+                    <div className="px-3 pb-2 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      {cols.map((c, i) => (
+                        <span key={c.id} className="flex items-center gap-1.5">
+                          {i > 0 && <span aria-hidden="true" className="text-slate-400">›</span>}
+                          <span className="font-mono text-[11px] text-slate-500">{i + 1}</span><span>{c.label}</span>
+                        </span>
+                      ))}
+                    </div>
+                    {([
+                      ['Modifica livelli…', () => setHierarchyOpen(true)],
+                      ['Comprimi tutto', () => setCollapsed(new Set(allGroupKeys(filtered, cols)))],
+                      ['Espandi tutto', () => setCollapsed(new Set())],
+                      ['Nascondi le voci di prezzario', () => setHiddenVoci(new Set(filtered.map(r => r.idElemento)))],
+                      ['Mostra le voci di prezzario', () => setHiddenVoci(new Set())],
+                    ] as [string, () => void][]).map(([label, fn], i) => (
+                      <button key={label} onClick={() => { fn(); setViewMenu(false); }} className={`w-full px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-white/10 ${i === 0 ? 'border-t border-slate-200 dark:border-white/10' : ''}`}>{label}</button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
         <div className="ml-auto flex items-center gap-2">
           <button onClick={() => setInserting({})} className={toolBtn} title="Inserisci una nuova voce di prezzario o una NVP nel computo">
             <FilePlus2 size={13} /> Inserisci voce
@@ -259,7 +347,7 @@ Puoi annullare con Ctrl+Z.`)) return;
             <button
               onClick={() => setExportMenu(o => !o)}
               disabled={isExporting}
-              className="flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-semibold text-white disabled:opacity-60"
+              className="flex items-center gap-1.5 px-3 py-1 rounded-md text-[12px] font-medium text-white disabled:opacity-60"
               style={{ backgroundColor: '#0F3460' }}
             >
               <Download size={13} />
@@ -288,54 +376,9 @@ Puoi annullare con Ctrl+Z.`)) return;
       {/* Computo tab */}
       {tab === 'computo' && (
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 border-b border-slate-200 dark:border-white/10 text-[12px] text-slate-500 dark:text-slate-400">
-            <div className="flex items-center gap-1.5">
-              <span>Livelli:</span>
-              {cols.map((c, i) => (
-                <span key={c.id} className="flex items-center gap-1.5">
-                  {i > 0 && <span aria-hidden="true">›</span>}
-                  <span className="px-2 py-0.5 rounded border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-100">{i + 1} {c.label}</span>
-                </span>
-              ))}
-              <button onClick={() => setHierarchyOpen(true)} className="ml-1 underline underline-offset-2 hover:text-slate-800 dark:hover:text-white">modifica</button>
-            </div>
-            <div className="flex items-center gap-1">
-              <button onClick={() => setCollapsed(new Set(allGroupKeys(filtered, cols)))} className="px-2 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-white/10">Comprimi</button>
-              <button onClick={() => setCollapsed(new Set())} className="px-2 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-white/10">Espandi</button>
-              <span className="mx-1 text-slate-300 dark:text-white/20">|</span>
-              <button onClick={() => setHiddenVoci(new Set(filtered.map(r => r.idElemento)))} className="px-2 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-white/10" title="Nascondi le voci di prezzario sotto ogni elemento">Nascondi voci</button>
-              <button onClick={() => setHiddenVoci(new Set())} className="px-2 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-white/10" title="Mostra le voci di prezzario sotto ogni elemento">Mostra voci</button>
-            </div>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-0.5">
-                {FILTERS.map(f => (
-                  <button
-                    key={f.id} onClick={() => setFilterStatus(f.id)}
-                    className={`px-2 py-0.5 rounded text-[12px] ${filterStatus === f.id ? 'bg-slate-200 dark:bg-white/15 text-slate-900 dark:text-white font-semibold' : 'hover:bg-slate-100 dark:hover:bg-white/10'} ${f.id === 'NAO_ENCONTRADO' && (f.n ?? 0) > 0 ? 'text-red-700 dark:text-red-400' : ''}`}
-                  >{f.label}{f.id !== 'ALL' ? ` ${f.n}` : ''}</button>
-                ))}
-              </div>
-              {nBimOff > 0 && (
-                <div className="flex items-center gap-0.5 pl-2 border-l border-slate-200 dark:border-white/10">
-                  {([['ALL', 'Tutti'], ['BIM ON', `BIM ON ${results.length - nBimOff}`], ['BIM OFF', `BIM OFF ${nBimOff}`]] as const).map(([id, label]) => (
-                    <button
-                      key={id} onClick={() => setFilterBim(id)}
-                      className={`px-2 py-0.5 rounded text-[12px] ${filterBim === id ? 'bg-slate-200 dark:bg-white/15 text-slate-900 dark:text-white font-semibold' : 'hover:bg-slate-100 dark:hover:bg-white/10'}`}
-                    >{label}</button>
-                  ))}
-                </div>
-              )}
-              <div className="relative">
-                <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca…"
-                  className="w-48 bg-white dark:bg-white/5 border border-slate-300 dark:border-white/15 rounded pl-7 pr-2 py-1 text-[12px] text-slate-900 dark:text-white outline-none focus:border-[#0F3460]"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-auto">
+          <div className="flex flex-1 min-h-0">
+          <LevelTree results={results} ids={treeIds} sel={treeSel} onSelect={setTreeSel} />
+          <div className="flex-1 min-w-0 overflow-auto">
             <LedgerTable
               rows={rows} maxTotal={maxTotal} hiddenVoci={hiddenVoci} editingQty={editingQty}
               selected={selected} onRowClick={onRowClick} onToggleGroup={toggleGroup} onToggleVoci={toggleVoci}
@@ -343,19 +386,24 @@ Puoi annullare con Ctrl+Z.`)) return;
               onCommitQty={commitQty} onEditNvp={setEditingNvpId} empty={results.length === 0}
             />
           </div>
+          {selectedItems.length > 0 && (
+            <InspectorPanel
+              items={selectedItems} levelIds={treeIds} hierarchy={hierarchy}
+              onQty={(r, q) => applyChanges({ upsert: [recomputeResult({ ...r, quantitaElemento: q })], remove: [] }, `Quantità modificata: ${r.descrizioneElemento}`)}
+              onEditGroup={r => setEditingElementId(r.idElemento)} onEditNvp={r => setEditingNvpId(r.idElemento)}
+              onMove={setMoving} onAI={r => onSelectElement(r.idElemento)}
+              onDelete={ids => { askDelete(ids, selectedItems.length === 1 ? selectedItems[0].descrizioneElemento : `${ids.length} elementi`); setSelected(new Set()); }}
+              onClose={() => setSelected(new Set())}
+            />
+          )}
+          </div>
 
           <div className="shrink-0 flex items-center justify-between px-4 py-1.5 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0E1522] text-[12px] text-slate-500 dark:text-slate-400">
             <span className="flex items-center gap-3">
               <span>{filtered.length.toLocaleString('it-IT')} elementi{filtered.length !== results.length ? ` su ${results.length.toLocaleString('it-IT')}` : ''}</span>
-              {selected.size > 0 && (
-                <span className="flex items-center gap-2 border-l border-slate-300 pl-3 dark:border-white/15">
-                  <span className="font-semibold text-slate-800 dark:text-slate-100">{selected.size} selezionat{selected.size === 1 ? 'o' : 'i'}</span>
-                  <button onClick={() => setMoving([...selected])} className="underline underline-offset-2 hover:text-slate-900 dark:hover:text-white">Cambia posizione</button>
-                  <button onClick={() => setSelected(new Set())} className="underline underline-offset-2 hover:text-slate-900 dark:hover:text-white">Deseleziona</button>
-                </span>
-              )}
+              <span className="text-slate-400">Ctrl K per i comandi</span>
             </span>
-            <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">Totale {eur(grandTotal)}</span>
+            <span className="font-mono tabular-nums font-medium text-slate-900 dark:text-white">Totale {eur(grandTotal)}</span>
           </div>
         </div>
       )}
@@ -368,6 +416,7 @@ Puoi annullare con Ctrl+Z.`)) return;
 
       {tab === 'dashboard' && <DashboardTab results={results} hierarchy={hierarchy} />}
 
+      {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
       {replaceTarget && (
         <ReplaceVoceDialog
