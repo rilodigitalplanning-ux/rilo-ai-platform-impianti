@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo } from 'react';
 import { ModuleTheme, getModuleTheme } from '../config/moduleThemes';
-import { getSystemPrefersDark, subscribeToSystemTheme } from '@/utils/systemTheme';
+import { getInitialDark, rememberDark, subscribeToSystemTheme } from '@/utils/systemTheme';
 
 interface AppContextType {
   darkMode: boolean;
@@ -23,7 +23,8 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
-  const [darkMode, setDarkMode] = useState(getSystemPrefersDark);
+  const [darkMode, setDarkModeState] = useState(getInitialDark);
+  const setDarkMode = (v: boolean) => { rememberDark(v); setDarkModeState(v); };
   const [activeTab, setActiveTab] = useState<'dashboard' | 'trays' | 'conduits' | 'cables' | 'database' | 'users'>('dashboard');
   const [activeModule, setActiveModule] = useState<'cablefill'>('cablefill');
   const [activeTheme, setActiveTheme] = useState<string | null>(null);
@@ -46,7 +47,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [darkMode]);
 
-  useEffect(() => subscribeToSystemTheme(setDarkMode), []);
+  useEffect(() => subscribeToSystemTheme(setDarkModeState), []);
 
   return (
     <AppContext.Provider value={{

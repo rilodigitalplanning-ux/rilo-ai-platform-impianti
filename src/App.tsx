@@ -8,6 +8,7 @@ import { CMEEditorApp } from './modules/cme-editor/CMEEditorApp';
 import { PdfDxfApp } from './modules/pdf-dxf/PdfDxfApp';
 import { ImpiantoFvApp } from './modules/impianto-fv/ImpiantoFvApp';
 import { CmeGeneratorApp } from './modules/cme-generator/CmeGeneratorApp';
+import { CapitolatoApp } from './modules/capitolato/CapitolatoApp';
 import { AuthProvider } from './auth/AuthContext';
 import { RequireAuth } from './auth/RequireAuth';
 import { LoginPage } from './auth/LoginPage';
@@ -32,6 +33,7 @@ export function App() {
             <Route path="/pdf-dxf/*" element={<RequireModule id="pdf-dxf"><PdfDxfApp /></RequireModule>} />
             <Route path="/impianto-fv/*" element={<RequireModule id="impianto-fv"><ImpiantoFvApp /></RequireModule>} />
             <Route path="/cme-generator/*" element={<RequireModule id="cme-generator"><CmeGeneratorApp /></RequireModule>} />
+            <Route path="/capitolato/*" element={<RequireModule id="capitolato"><CapitolatoApp /></RequireModule>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

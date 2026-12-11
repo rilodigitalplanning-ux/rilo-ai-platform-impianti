@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
 import { getModuleTheme, DEFAULT_THEME, type ModuleTheme } from '../config/moduleThemes';
-import { getSystemPrefersDark, subscribeToSystemTheme } from '@/utils/systemTheme';
+import { getInitialDark, rememberDark, subscribeToSystemTheme } from '@/utils/systemTheme';
 
 interface Toast {
   message: string;
@@ -22,13 +22,14 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [darkMode, setDarkModeState] = useState(getSystemPrefersDark);
+  const [darkMode, setDarkModeState] = useState(getInitialDark);
   const [toastData, setToastData] = useState<Toast | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>('string-config');
 
   const moduleTheme = useMemo(() => getModuleTheme('impianto-fv'), []);
 
   const setDarkMode = useCallback((v: boolean) => {
+    rememberDark(v);
     setDarkModeState(v);
     document.documentElement.classList.toggle('dark', v);
   }, []);

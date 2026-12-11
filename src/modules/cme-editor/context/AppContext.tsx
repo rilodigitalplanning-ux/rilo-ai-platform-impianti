@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
 import { getModuleTheme, DEFAULT_THEME, type ModuleTheme } from '../config/moduleThemes';
 import type { ElencoPrezziResult } from '../types';
-import { getSystemPrefersDark, subscribeToSystemTheme } from '@/utils/systemTheme';
+import { getInitialDark, rememberDark, subscribeToSystemTheme } from '@/utils/systemTheme';
 
 interface Toast {
   message: string;
@@ -25,7 +25,7 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [darkMode, setDarkModeState] = useState(getSystemPrefersDark);
+  const [darkMode, setDarkModeState] = useState(getInitialDark);
   const [toastData, setToastData] = useState<Toast | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>('elenco-prezzi');
   const [result, setResult] = useState<ElencoPrezziResult | null>(null);
@@ -33,6 +33,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const moduleTheme = useMemo(() => getModuleTheme('cme-editor'), []);
 
   const setDarkMode = useCallback((v: boolean) => {
+    rememberDark(v);
     setDarkModeState(v);
     document.documentElement.classList.toggle('dark', v);
   }, []);

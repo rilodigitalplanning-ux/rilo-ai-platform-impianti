@@ -7,6 +7,7 @@ export const PLATFORM_MODULES = [
   { id: 'pdf-dxf', label: 'PDF → DXF' },
   { id: 'impianto-fv', label: 'Impianto FV' },
   { id: 'cme-generator', label: 'CME Generator' },
+  { id: 'capitolato', label: 'Capitolato Tecnico' },
 ] as const;
 
 export const ALL_MODULE_IDS: string[] = PLATFORM_MODULES.map(m => m.id);
@@ -16,6 +17,6 @@ export const knownModules = (ids: unknown): string[] => (Array.isArray(ids) ? id
 
 // Moduli congelati: in revisione, visibili e apribili solo dall'utente master.
 // Per riattivarne uno per tutti, basta toglierlo da questo elenco.
-export const FROZEN_MODULES: string[] = ['load-analysis', 'panel-schedule', 'pdf-dxf', 'impianto-fv', 'cme-editor'];
+export const FROZEN_MODULES: string[] = ['load-analysis', 'panel-schedule', 'pdf-dxf', 'impianto-fv', 'cme-editor', 'capitolato'];
 
 export const isModuleOpen = (id: string, isMaster: boolean) => isMaster || !FROZEN_MODULES.includes(id);

@@ -1,16 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import { getInitialDark, rememberDark } from '../utils/systemTheme';
 
 // Cornice comune delle schermate di accesso: logo RILO AI PLATFORM, scheda centrata e cambio tema
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
-  const [dark, setDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const [dark, setDark] = useState(getInitialDark);
   useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-[#f0f0f0] px-4 py-10 transition-colors dark:bg-[#0a0a0a]">
       <button
-        onClick={() => setDark(d => !d)}
+        onClick={() => setDark(d => { rememberDark(!d); return !d; })}
         className="absolute right-4 top-4 rounded-full p-2 text-black/40 transition-colors hover:bg-black/5 hover:text-black dark:text-white/40 dark:hover:bg-white/10 dark:hover:text-white"
         aria-label={dark ? 'Modalità chiara' : 'Modalità scura'}
       >

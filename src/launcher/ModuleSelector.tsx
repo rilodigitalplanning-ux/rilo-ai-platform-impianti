@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
-import { Layers, BarChart3, Table2, ArrowRight, Zap, Moon, Sun, LogOut, Users, Wrench, FileCode2, SunMedium, Calculator } from 'lucide-react';
+import { Layers, BarChart3, Table2, ArrowRight, Zap, Moon, Sun, LogOut, Users, Wrench, FileCode2, SunMedium, Calculator, FileText } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { useAuth } from '../auth/AuthContext';
 import { isModuleOpen } from '../auth/modules';
+import { getInitialDark, rememberDark } from '../utils/systemTheme';
 
 const MODULES = [
   {
@@ -91,6 +92,18 @@ const MODULES = [
     primary: '#0F3460',
     tags: ['Revit', 'Prezzario', 'Abbinamento IA', 'Export Excel'],
   },
+  {
+    id: 'capitolato',
+    route: '/capitolato',
+    name: 'Capitolato Tecnico',
+    tagline: 'Descrittivo tecnico dei materiali in Word',
+    description:
+      "Componi il capitolato tecnico dalla libreria di elementi (descrizione, normative, caratteristiche, marche di riferimento) e genera il documento Word nel template aziendale.",
+    icon: FileText,
+    accent: '#2B4A81',
+    primary: '#1A2B4A',
+    tags: ['Libreria elementi', 'Template Word', 'Normative', 'Export DOCX'],
+  },
 ] as const;
 
 // Modulo di piattaforma, esterno ai moduli di lavoro: lo vede solo chi può gestire gli utenti (l'utente master)
@@ -106,28 +119,15 @@ const USERS_MODULE = {
   tags: ['Inviti via email', 'Ruoli', 'Accesso ai moduli'],
 } as const;
 
-function usePrefersDark() {
-  const [dark, setDark] = useState(() =>
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  );
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = (e: MediaQueryListEvent) => setDark(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
-  return dark;
-}
-
 export function ModuleSelector() {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
-  const systemDark = usePrefersDark();
   const visibleModules = [
     ...MODULES.filter(m => user?.modules.includes(m.id) && isModuleOpen(m.id, user.level === 'master')),
     ...(user?.canManageUsers ? [USERS_MODULE] : []),
   ];
-  const [dark, setDark] = useState(systemDark);
+  const [dark, setDark] = useState(getInitialDark);
+  const toggleDark = () => setDark(d => { rememberDark(!d); return !d; });
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -153,7 +153,7 @@ export function ModuleSelector() {
         <div className="flex items-center gap-1">
           {user && <span className={`mr-2 hidden text-[12px] sm:block ${dark ? 'text-white/50' : 'text-black/50'}`}>{user.name || user.email}</span>}
           <button
-            onClick={() => setDark(d => !d)}
+            onClick={toggleDark}
             className={`p-2 rounded-full transition-colors ${dark ? 'hover:bg-white/10 text-white/40 hover:text-white' : 'hover:bg-black/5 text-black/40 hover:text-black'}`}
             aria-label={dark ? 'Modalità chiara' : 'Modalità scura'}
           >
