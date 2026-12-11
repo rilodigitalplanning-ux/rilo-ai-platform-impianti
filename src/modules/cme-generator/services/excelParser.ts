@@ -72,7 +72,7 @@ export async function parseRevitExcel(buffer: ArrayBuffer): Promise<ExcelParseRe
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
 
-  // Formato scheda CME (RDP_WBS*, CME_ELE*): foglio 1 = BIM ON, foglio 2 = BIM OFF
+  // Formato scheda CME (RDP_WBS*, CME_01*, CME_QT01*): foglio 1 = BIM ON, foglio 2 = BIM OFF
   const cellValue = (c: ExcelJS.Cell): unknown => {
     const v: any = c.value;
     if (v == null) return '';
@@ -99,7 +99,7 @@ export async function parseRevitExcel(buffer: ArrayBuffer): Promise<ExcelParseRe
       if (idx > 1) { warnings.push(`Foglio ignorato: ${ws.name} (sono letti solo il foglio 1 = BIM ON e il foglio 2 = BIM OFF)`); return; }
       const rows = sheetRows(ws);
       const cols = idx === 0 ? firstCols : detectCmeColumns(rows[0] ?? []);
-      if (!cols) { warnings.push(`Foglio ${ws.name}: intestazioni non riconosciute (RDP_WBS*, CME_ELE*), ignorato.`); return; }
+      if (!cols) { warnings.push(`Foglio ${ws.name}: intestazioni non riconosciute (RDP_WBS*, CME_01*, CME_QT01*), ignorato.`); return; }
       // lo stato si ricava dal nome della scheda ("BIM OFF"/"BIM ON"); altrimenti dalla posizione (1ª = ON, 2ª = OFF)
       const nm = ws.name.toUpperCase().replace(/[^A-Z]/g, '');
       const status: 'BIM ON' | 'BIM OFF' = nm.includes('BIMOFF') ? 'BIM OFF' : nm.includes('BIMON') ? 'BIM ON' : idx === 0 ? 'BIM ON' : 'BIM OFF';

@@ -54,7 +54,7 @@ export const AddModelDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =
       try {
         if (!f.name.toLowerCase().endsWith('.xlsx')) throw new Error('serve un file Excel (.xlsx)');
         const res = await parseRevitExcel(await f.arrayBuffer());
-        if (!res.elementos.some(e => e.componenti)) throw new Error('non è una scheda CME (colonne RDP_WBS e CME_ELE)');
+        if (!res.elementos.some(e => e.componenti)) throw new Error('non è una scheda CME (colonne RDP_WBS e CME_01)');
         out.push({ id: id++, file: f.name, nome: modelNameFromFile(f.name), elementos: res.elementos, warnings: res.warnings });
       } catch (e: any) {
         setError(`${f.name}: ${e.message}`);

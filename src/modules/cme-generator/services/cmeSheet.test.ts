@@ -12,6 +12,10 @@ const ids = () => { let n = 0; return () => `id${++n}`; };
 const voce = (codice: string, valore: number): PrezzarioVoce => ({ prezzarioId: 3, codice, descrizione: `d ${codice}`, valore, um: 'cad', categoria: 'Cat' });
 const voci = new Map([['a1', voce('A1', 10)], ['b2', voce('B2', 5)]]);
 
+// formato attuale: CME_01..05 (codici) + CME_QT01..05 (quantità di ciascun codice)
+const H2 = ['RDP_WBS1', 'RDP_WBS2', 'RDP_WBS3', 'RDP_WBS4', 'CME_CATEGORIE', 'Nome Tipo',
+  'CME_01', 'CME_02', 'CME_03', 'CME_04', 'CME_05', 'CME_QT01', 'CME_QT02', 'CME_QT03', 'CME_QT04', 'CME_QT05', 'Quantita', 'Unita misura'];
+
 describe('isNvpCode', () => {
   it.each(['NVP.ELE.01', 'NVP_QE_MUR', 'nvp1', 'NP_01', 'QE.NP.02', 'NP'])('%s è NVP', c => expect(isNvpCode(c)).toBe(true));
   it.each(['015002a', 'M01025b', '2225001d', 'ANPA1', ''])('%s non è NVP', c => expect(isNvpCode(c)).toBe(false));
@@ -30,7 +34,7 @@ describe('parseCmeRows', () => {
   const cols = detectCmeColumns(H)!;
   it('riconosce le intestazioni', () => {
     expect(cols).toBeTruthy();
-    expect(cols.ele).toHaveLength(10);
+    expect(cols.pairs).toHaveLength(5);   // formato precedente CME_ELE01..10 = 5 coppie
     expect(detectCmeColumns(['Descricao', 'WBSt_1', 'Count'])).toBeNull();
   });
   it('legge WBS fino a 4 livelli, categoria, quantità e composizione fino a 5 voci', () => {
@@ -52,6 +56,18 @@ describe('parseCmeRows', () => {
     expect(e2.componenti![0].fattore).toBe(1); // fattore vuoto → 1
     expect(e2.quantita).toBe(39.39);
     expect(e2.unidade).toBe('M');
+  });
+  it('formato CME_01 + CME_QT01: codice e quantità in colonne separate', () => {
+    const c2 = detectCmeColumns(H2)!;
+    expect(c2.pairs).toHaveLength(5);
+    const r = ['P1', 'Camera', '', '', 'EVAC', 'Diffusore', 'A1', 'NVP.X', '', '', '', '1', '10', '', '', '', 4, 'UN'];
+    const { elementos, warnings } = parseCmeRows([H2, r], c2, 'BIM ON', ids());
+    expect(warnings).toEqual([]);
+    expect(elementos[0].componenti).toEqual([
+      { codice: 'A1', fattore: 1, isNvp: false },
+      { codice: 'NVP.X', fattore: 10, isNvp: true },
+    ]);
+    expect(elementos[0].quantita).toBe(4);
   });
   it('ignora righe senza codici con un avviso', () => {
     const { elementos, warnings } = parseCmeRows([H, row(['P', 'C', '', ''], 'X', 'Vuoto', [], 1)], cols, 'BIM ON', ids());

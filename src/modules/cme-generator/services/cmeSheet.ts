@@ -1,5 +1,6 @@
 // Lettura della scheda CME esportata da Revit:
-//   RDP_WBS1..4 | CME_CATEGORIE | Nome Tipo | CME_ELE01..10 (coppie codice/fattore) | Quantita | Unita misura
+//   RDP_WBS1..4 | CME_CATEGORIE | Nome Tipo | CME_01..05 (codici) + CME_QT01..05 (quantità di ciascun codice) | Quantita | Unita misura
+// Formato precedente, ancora letto: CME_ELE01..10 (coppie codice/fattore nelle colonne consecutive)
 import { parseItNumber } from '../lib/parseNumber';
 import type { Componente, Elemento } from '../types';
 
@@ -32,7 +33,8 @@ export interface CmeColumns {
   wbs: number[];        // indici di RDP_WBS1..4 (-1 se assente)
   categoria: number;
   nome: number;
-  ele: number[];        // indici di CME_ELE01.. in ordine
+  /** Coppie (colonna del codice, colonna della quantità; -1 se assente), in ordine */
+  pairs: { codice: number; fattore: number }[];
   quantita: number;
   um: number;
 }
@@ -41,18 +43,25 @@ export interface CmeColumns {
 export function detectCmeColumns(headers: unknown[]): CmeColumns | null {
   const h = headers.map(norm);
   const wbs = [1, 2, 3, 4].map(n => h.findIndex(x => x === `rdpwbs${n}` || x === `wbs${n}`));
-  const eleIdx = h
-    .map((x, i) => ({ m: /^cmeele(\d+)$/.exec(x), i }))
-    .filter(e => e.m)
-    .sort((a, b) => Number(a.m![1]) - Number(b.m![1]))
-    .map(e => e.i);
-  if (eleIdx.length < 2 || wbs.every(i => i === -1)) return null;
+  const numbered = (re: RegExp) => new Map(h.flatMap((x, i) => { const m = re.exec(x); return m ? [[Number(m[1]), i] as [number, number]] : []; }));
+  // nuovo formato: CME_01.. (codici) e CME_QT01.. (quantità); precedente: CME_ELE01.. a coppie consecutive
+  const codes = numbered(/^cme(\d+)$/);
+  const qts = numbered(/^cmeqt(\d+)$/);
+  let pairs: { codice: number; fattore: number }[] = [...codes.keys()].sort((a, b) => a - b)
+    .map(n => ({ codice: codes.get(n)!, fattore: qts.get(n) ?? -1 }));
+  if (pairs.length === 0) {
+    const eleIdx = [...numbered(/^cmeele(\d+)$/).entries()].sort((a, b) => a[0] - b[0]).map(e => e[1]);
+    if (eleIdx.length < 2) return null;
+    pairs = [];
+    for (let k = 0; k < eleIdx.length; k += 2) pairs.push({ codice: eleIdx[k], fattore: eleIdx[k + 1] ?? -1 });
+  }
+  if (wbs.every(i => i === -1)) return null;
   const find = (...names: string[]) => h.findIndex(x => names.includes(x));
   return {
     wbs,
     categoria: find('cmecategorie', 'cmecategoria'),
     nome: find('nometipo', 'nome'),
-    ele: eleIdx,
+    pairs,
     quantita: find('quantita'),
     um: find('unitamisura', 'um'),
   };
@@ -83,14 +92,14 @@ export function parseCmeRows(
 
     const nome = text(r, cols.nome);
     const componenti: Componente[] = [];
-    for (let k = 0; k + 1 < cols.ele.length + 1; k += 2) {
-      const codice = text(r, cols.ele[k] ?? -1);
+    for (const p of cols.pairs) {
+      const codice = text(r, p.codice);
       if (isBlankCell(codice)) continue;
-      const fRaw = cell(r, cols.ele[k + 1] ?? -1);
+      const fRaw = cell(r, p.fattore);
       componenti.push({ codice, fattore: isBlankCell(fRaw) ? 1 : toNumber(fRaw, 1), isNvp: isNvpCode(codice) });
     }
     if (componenti.length === 0) {
-      warnings.push(`Riga ${ri + 1}${where}: "${nome || 'senza nome'}" senza codici in CME_ELE, ignorata.`);
+      warnings.push(`Riga ${ri + 1}${where}: "${nome || 'senza nome'}" senza codici in CME_01.., ignorata.`);
       continue;
     }
 

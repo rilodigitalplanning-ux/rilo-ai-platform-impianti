@@ -58,7 +58,7 @@ export function SetupView({
       for (const file of files) {
         if (!file.name.toLowerCase().endsWith('.xlsx')) throw new Error(`${file.name}: per unire più modelli servono file Excel (.xlsx).`);
         const res = await parseRevitExcel(await file.arrayBuffer());
-        if (!res.elementos.some(e => e.componenti)) throw new Error(`${file.name}: non è una scheda CME (colonne RDP_WBS e CME_ELE).`);
+        if (!res.elementos.some(e => e.componenti)) throw new Error(`${file.name}: non è una scheda CME (colonne RDP_WBS e CME_01).`);
         let nome = modelNameFromFile(file.name);
         if (names.some(n => modelSlug(n) === modelSlug(nome))) nome = `${nome} ${names.length + 1}`;
         names.push(nome);
