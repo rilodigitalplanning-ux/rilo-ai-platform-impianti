@@ -1,6 +1,6 @@
 // Funzione serverless Vercel: /api/users. La logica è in server/users.ts.
 // Variabili d'ambiente richieste su Vercel: VITE_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (e, se serve, MASTER_EMAIL).
-import { handleUsers, MASTER_EMAIL_DEFAULT } from '../server/users';
+import { handleUsers, MASTER_EMAIL_DEFAULT } from '../server/users.js';
 
 export default async function handler(req: any, res: any) {
   const out = await handleUsers(

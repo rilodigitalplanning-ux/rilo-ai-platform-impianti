@@ -1,7 +1,7 @@
 // Gestione utenti lato server: usa la chiave service_role di Supabase, che NON deve mai arrivare al browser.
 // Usato sia dalla funzione Vercel (api/users.ts) sia dal server di sviluppo (vite.config.ts).
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { ALL_MODULE_IDS, knownModules } from '../src/auth/modules';
+import { ALL_MODULE_IDS, knownModules } from '../src/auth/modules.js';
 
 export interface UsersEnv { url: string; serviceKey: string; masterEmail: string }
 export interface UsersRequest { method: string; authorization?: string; origin?: string; body?: any }
