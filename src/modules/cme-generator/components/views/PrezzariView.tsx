@@ -1,17 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, Library, Loader2, RefreshCw, Pencil } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { usePermissions } from '../../../../auth/AuthContext';
 import { listPrezzarios, deletePrezzario, renamePrezzario } from '../../services/prezzarioService';
 import { UploadPrezzarioModal } from '../UploadPrezzarioModal';
+import { PrezzarioViewer } from './PrezzarioViewer';
 import type { PrezzarioRecord } from '../../types';
 
 export const PrezzariView: React.FC = () => {
+  const { canUploadPrezzari } = usePermissions();
   const { moduleTheme, showToast, prezzariVersion, bumpPrezzari } = useApp();
   const [prezzari, setPrezzari] = useState<PrezzarioRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [viewing, setViewing] = useState<PrezzarioRecord | null>(null);
 
   async function refresh() {
     setLoading(true);
@@ -61,6 +65,8 @@ export const PrezzariView: React.FC = () => {
 
   const btn = 'flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-medium transition-colors';
 
+  if (viewing) return <PrezzarioViewer prezzario={viewing} onBack={() => setViewing(null)} />;
+
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-[#0B1018] text-slate-900 dark:text-slate-100">
       <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b border-slate-200 dark:border-white/10">
@@ -75,9 +81,9 @@ export const PrezzariView: React.FC = () => {
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           </button>
-          <button onClick={() => setShowUpload(true)} className={`${btn} text-white`} style={{ backgroundColor: moduleTheme.primary }}>
+          {canUploadPrezzari && <button onClick={() => setShowUpload(true)} className={`${btn} text-white`} style={{ backgroundColor: moduleTheme.primary }}>
             <Plus size={13} /> Carica nuovo prezzario
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -105,7 +111,7 @@ export const PrezzariView: React.FC = () => {
                 <th className="px-4 py-1.5 font-medium border-b border-slate-200 dark:border-white/10">Nome</th>
                 <th className="py-1.5 font-medium text-right border-b border-slate-200 dark:border-white/10 w-32">Voci</th>
                 <th className="py-1.5 pl-6 font-medium border-b border-slate-200 dark:border-white/10 w-44">Caricato il</th>
-                <th className="px-4 py-1.5 border-b border-slate-200 dark:border-white/10 w-20" />
+                <th className="px-4 py-1.5 border-b border-slate-200 dark:border-white/10 w-36" />
               </tr>
             </thead>
             <tbody>
@@ -130,15 +136,19 @@ export const PrezzariView: React.FC = () => {
                   <td className="py-1.5 pl-6 font-mono text-[11px] text-slate-600 dark:text-slate-300">{new Date(p.dataImport).toLocaleDateString('it-IT')}</td>
                   <td className="px-4 py-1.5 text-right whitespace-nowrap">
                     <button
+                      onClick={() => setViewing(p)}
+                      className="mr-2 rounded border border-slate-300 dark:border-white/15 px-2.5 py-0.5 text-[12px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
+                    >Apri</button>
+                    <button
                       onClick={() => { setDraft(p.nome); setEditingId(p.id!); }}
                       className="p-1 mr-1 rounded text-slate-500 hover:bg-slate-200 dark:hover:bg-white/10" title="Rinomina" aria-label="Rinomina"
                     ><Pencil size={14} /></button>
-                    <button
+                    {canUploadPrezzari && <button
                       onClick={() => handleDelete(p)} disabled={deletingId === p.id}
                       className="p-1 rounded text-red-500 hover:bg-red-500/10 disabled:opacity-40" title="Elimina" aria-label="Elimina"
                     >
                       {deletingId === p.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                    </button>
+                    </button>}
                   </td>
                 </tr>
               ))}

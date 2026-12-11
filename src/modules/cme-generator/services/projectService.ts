@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { getCurrentUser } from '../lib/currentUser';
+import { assertCanDeleteProject, getCurrentUserId } from '../../../auth/permissions';
 import type { CmeState, SavedState } from '../types';
 
 export interface CmeProject {
@@ -9,6 +10,8 @@ export interface CmeProject {
   created_at: string;
   updated_at: string;
   user_id: string;
+  /** utente reale della piattaforma che ha creato il progetto (null per i progetti precedenti al login) */
+  created_by?: string | null;
 }
 
 // La tabella cme_projects è definita in supabase-cme-generator.sql (root del repo).
@@ -16,7 +19,7 @@ export interface CmeProject {
 export async function listProjects(): Promise<CmeProject[]> {
   const { data, error } = await supabase
     .from('cme_projects')
-    .select('id, name, created_at, updated_at, user_id') // Avoid loading heavy state array for listing
+    .select('id, name, created_at, updated_at, user_id, created_by') // Avoid loading heavy state array for listing
     .order('updated_at', { ascending: false });
 
   if (error) {
@@ -63,7 +66,7 @@ export async function saveProject(name: string, state: Partial<CmeState>, id?: s
   } else {
     const { data, error } = await supabase
       .from('cme_projects')
-      .insert([{ name, state: serializedState, user_id: user.id }])
+      .insert([{ name, state: serializedState, user_id: user.id, created_by: getCurrentUserId() }])
       .select('id')
       .single();
     if (error) throw new Error('Errore nel salvataggio del nuovo progetto: ' + error.message);
@@ -72,6 +75,8 @@ export async function saveProject(name: string, state: Partial<CmeState>, id?: s
 }
 
 export async function deleteProject(id: string): Promise<void> {
+  const { data: row } = await supabase.from('cme_projects').select('created_by').eq('id', id).maybeSingle();
+  assertCanDeleteProject(row?.created_by, 'Puoi eliminare solo i progetti che hai creato tu.');
   const { error } = await supabase
     .from('cme_projects')
     .delete()

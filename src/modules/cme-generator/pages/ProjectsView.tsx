@@ -5,6 +5,7 @@ import { listProjects, loadProject, deleteProject, CmeProject } from '../service
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { useCme } from '../context/CmeContext';
 import { useApp } from '../context/AppContext';
+import { usePermissions } from '../../../auth/AuthContext';
 import { parseXpwe, xpweToResults } from '../services/xpwe';
 import { defaultHierarchy } from '../lib/hierarchy';
 
@@ -17,6 +18,7 @@ interface ProjectsViewProps {
 }
 
 export function ProjectsView({ onNext, onImported, onOpened }: ProjectsViewProps) {
+  const { canDeleteProject } = usePermissions();
   const { showToast } = useApp();
   const fileRef = React.useRef<HTMLInputElement>(null);
   const { dispatch } = useCme();
@@ -178,14 +180,14 @@ export function ProjectsView({ onNext, onImported, onOpened }: ProjectsViewProps
                         onClick={() => handleLoadProject(p)}
                         className={`${btn} border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10`}
                       >Apri</button>
-                      <button
+                      {canDeleteProject(p.created_by) && <button
                         onClick={() => handleDelete(p.id)}
                         disabled={isDeleting === p.id}
                         className="p-1 rounded text-red-500 hover:bg-red-500/10"
                         title="Elimina progetto" aria-label="Elimina progetto"
                       >
                         {isDeleting === p.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                      </button>
+                      </button>}
                     </div>
                   </td>
                 </tr>

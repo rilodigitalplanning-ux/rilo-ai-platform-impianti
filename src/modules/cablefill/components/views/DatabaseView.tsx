@@ -4,8 +4,10 @@ import { useProject } from '../../context/ProjectContext';
 import { useApp } from '../../context/AppContext';
 import { TRANSLATIONS } from '../../constants';
 import { motion, AnimatePresence } from 'motion/react';
+import { usePermissions } from '../../../../auth/AuthContext';
 
 export const DatabaseView = () => {
+  const { canDeleteProject } = usePermissions();
   const { setActiveTab } = useApp();
   const t = TRANSLATIONS;
   const {
@@ -223,7 +225,7 @@ export const DatabaseView = () => {
                 )}
               </div>
 
-              {openGroupId !== '__orphans__' && projectGroups.length > 1 && (
+              {openGroupId !== '__orphans__' && projectGroups.length > 1 && canDeleteProject(projectGroups.find(g => g.id === openGroupId)?.createdBy) && (
                 <button
                   onClick={() => { deleteProjectGroup(openGroupId!); setOpenGroupId(null); }}
                   className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-black/30 hover:text-[#81292C] dark:text-white/30 dark:hover:text-[#81292C] transition-colors"

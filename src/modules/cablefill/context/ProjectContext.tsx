@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, ReactNo
 import { supabase } from '../lib/supabase';
 import { Project, ProjectGroup, Structure, ProjectCable, TopologyCircuit, TopologyProjectConfig, ManualSpareStructure } from '../types';
 import { useAuth } from './AuthContext';
+import { can, getCurrentUserId } from '../../../auth/permissions';
 
 const DEFAULT_GROUP_NAME = 'NUOVO PROGETTO';
 
@@ -91,7 +92,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
             return;
           }
           if (data && data.length > 0) {
-            const groups: ProjectGroup[] = data.map(g => ({ id: g.id, name: g.name, lastSaved: g.lastSaved }));
+            const groups: ProjectGroup[] = data.map(g => ({ id: g.id, name: g.name, lastSaved: g.lastSaved, createdBy: g.createdBy }));
             setProjectGroups(groups);
             setActiveGroupIdState(groups[0].id);
           }
@@ -174,7 +175,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const createProjectGroup = (name?: string) => {
-    const newGroup: ProjectGroup = { id: crypto.randomUUID(), name: (name || 'NUOVO PROGETTO').toUpperCase() };
+    const newGroup: ProjectGroup = { id: crypto.randomUUID(), name: (name || 'NUOVO PROGETTO').toUpperCase(), createdBy: getCurrentUserId() };
     setProjectGroups(prev => [newGroup, ...prev]);
     setActiveGroupId(newGroup.id);
   };
@@ -189,7 +190,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const deleteProjectGroup = async (id: string) => {
-    if (projectGroups.length <= 1) return;
+    if (projectGroups.length <= 1 || !can.deleteProject(projectGroups.find(g => g.id === id)?.createdBy)) return;
     try {
       // Elimina anche le strutture appartenenti al progetto
       await supabase.from('Project').delete().eq('groupId', id);
@@ -226,7 +227,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       // Assicura che il progetto ombrello esista lato Supabase prima della struttura (FK)
-      await supabase.from('ProjectGroup').upsert({ id: activeGroupId, name: activeGroup.name, lastSaved: now, userId: user.id });
+      await supabase.from('ProjectGroup').upsert({ id: activeGroupId, name: activeGroup.name, lastSaved: now, userId: user.id, ...(activeGroup.createdBy ? { createdBy: activeGroup.createdBy } : {}) });
       setProjectGroups(prev => prev.map(g => g.id === activeGroupId ? { ...g, lastSaved: now } : g));
 
       const { error } = await supabase
@@ -355,7 +356,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const deleteProject = (id: string) => {
-    if (projects.length <= 1) return;
+    if (projects.length <= 1 || !can.deleteProject(projectGroups.find(g => g.id === activeGroupId)?.createdBy)) return;
     setProjects(prev => prev.filter(p => p.id !== id));
     if (activeProjectId === id) {
       setActiveProjectId(projects.find(p => p.id !== id)?.id || projects[0].id);

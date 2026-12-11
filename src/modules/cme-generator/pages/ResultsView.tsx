@@ -63,11 +63,20 @@ export function ResultsView({ onSelectElement }: ResultsViewProps) {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(o => !o); return; }
+      // Ctrl/Cmd+Z annulla, Ctrl+Y o Ctrl+Maiusc+Z ripete; dentro i campi di testo resta l'annulla nativo del browser
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable))) {
+        const k = e.key.toLowerCase();
+        if (k === 'z' || k === 'y') {
+          e.preventDefault();
+          dispatch({ type: k === 'y' || e.shiftKey ? 'REDO' : 'UNDO' });
+          return;
+        }
+      }
       if (e.key === 'Escape' && !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) setSelected(new Set());
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [dispatch]);
   // inserimento di una nuova voce: livelli precompilati dalla riga su cui si è cliccato
   const [inserting, setInserting] = useState<{ defaults?: Record<string, string> } | null>(null);
   const defaultsOf = (r: ResultadoItem, upTo = Infinity) =>

@@ -13,6 +13,7 @@
 // ExcelJS cannot be used for reading in the browser (Node stream deps).
 // ─────────────────────────────────────────────────────────────────────────────
 import { supabase } from '../lib/supabase';
+import { assertCan } from '../../../auth/permissions';
 import { parseItNumber } from '../lib/parseNumber';
 import type { PrezzarioRecord, PrezzarioVoce } from '../types';
 
@@ -208,6 +209,7 @@ export async function savePrezzario(
   userId: string,
   onProgress?: (done: number, total: number) => void,
 ): Promise<number> {
+  assertCan('uploadPrezzari', 'Il tuo livello di accesso non consente di caricare prezzari.');
   // 1. Insert header row
   const { data: header, error: hErr } = await supabase
     .from('cme_prezzarios')
@@ -261,6 +263,7 @@ export async function listPrezzarios(): Promise<PrezzarioRecord[]> {
 
 // ── Delete a prezzario and all its voci (admin only — RLS enforces) ────────────
 export async function deletePrezzario(id: number): Promise<void> {
+  assertCan('uploadPrezzari', 'Il tuo livello di accesso non consente di eliminare i prezzari.');
   // voci are deleted by CASCADE on the FK
   const { error } = await supabase.from('cme_prezzarios').delete().eq('id', id);
   if (error) throw new Error(`Errore nell'eliminazione del prezzario: ${error.message}`);

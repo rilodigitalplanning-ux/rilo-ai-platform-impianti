@@ -76,6 +76,8 @@ export interface ProjectGroup {
   id: string;
   name: string;
   lastSaved?: string;
+  /** utente della piattaforma che ha creato il progetto (assente per i progetti precedenti al login) */
+  createdBy?: string | null;
 }
 
 // ─── Topology Editor ─────────────────────────────────────────────────────────

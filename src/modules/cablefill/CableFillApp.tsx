@@ -11,39 +11,14 @@ import { DashboardView } from './components/views/DashboardView';
 import { StructureManagement } from './components/views/StructureManagement';
 import { CableManagement } from './components/views/CableManagement';
 import { DatabaseView } from './components/views/DatabaseView';
-import { UserManagement } from './components/UserManagement';
 import { TRANSLATIONS } from './constants';
 
-// Auth bypass: inject a default user so no login screen is shown.
-// Will be replaced with real auth in a future phase.
-const BYPASS_USER = {
-  id: 'bypass',
-  email: 'rafael.azevedo.93@live.com',
-  name: 'Rafael Azevedo',
-  role: 'admin',
-  accessible_modules: ['cablefill'],
-};
-
-function ensureBypassUser() {
-  if (!localStorage.getItem('cablefill_user')) {
-    localStorage.setItem('cablefill_user', JSON.stringify(BYPASS_USER));
-  }
-}
-
 function CableFillInner() {
-  const { user, setUser, isSessionVerified } = useAuth();
+  const { user, isSessionVerified } = useAuth();
   const { darkMode, activeTab, showToast } = useApp();
   const { customCables, customStructures } = useDatabase();
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
-
-  // Auth bypass: auto-login if no user
-  useEffect(() => {
-    if (isSessionVerified && !user) {
-      setUser(BYPASS_USER);
-      localStorage.setItem('cablefill_user', JSON.stringify(BYPASS_USER));
-    }
-  }, [isSessionVerified, user, setUser]);
 
   if (!isSessionVerified || !user) {
     return (
@@ -67,13 +42,11 @@ function CableFillInner() {
       {activeTab === 'conduits'   && <StructureManagement key="conduits" type="conduit" />}
       {activeTab === 'cables'     && <CableManagement key="cables" />}
       {activeTab === 'database'   && <DatabaseView key="database" />}
-      {activeTab === 'users' && user.role === 'admin' && <UserManagement key="users" t={TRANSLATIONS} showToast={showToast} />}
     </MainLayout>
   );
 }
 
 export function CableFillApp() {
-  ensureBypassUser();
   return (
     <AuthProvider>
       <AppProvider>

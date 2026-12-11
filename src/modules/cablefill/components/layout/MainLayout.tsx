@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { usePermissions } from '../../../../auth/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useProject } from '../../context/ProjectContext';
 import { TRANSLATIONS } from '../../constants';
@@ -54,7 +55,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
 }) => {
   const navigate = useNavigate();
   const { darkMode, setDarkMode, activeTab, setActiveTab, moduleTheme, toastData, showToast } = useApp();
-  const { user, setUser } = useAuth();
+  const { user, logout } = useAuth();
+  const { canDeleteProject } = usePermissions();
   const {
     projectGroups,
     activeGroupId,
@@ -154,15 +156,6 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
                 onClick={() => setActiveTab('cables')}
                 accentColor={moduleTheme.accent}
               />
-              {user?.role === 'admin' && (
-                <NavItem 
-                  icon={<UserIcon size={18} />} 
-                  label={t.userManagement.title} 
-                  active={activeTab === 'users'} 
-                  onClick={() => setActiveTab('users')}
-                  accentColor={moduleTheme.accent}
-                />
-              )}
             </div>
           </div>
 
@@ -203,16 +196,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
             <Keyboard size={18} />
           </button>
           <button 
-            onClick={async () => {
-              try {
-                await supabase.auth.signOut();
-              } catch (e) {
-                // Ignore
-              } finally {
-                setUser(null);
-                localStorage.removeItem('cablefill_user');
-              }
-            }}
+            onClick={() => { void logout(); }}
             className="p-2 hover:bg-white/10 rounded-full transition-colors text-white/40 hover:text-white flex-shrink-0"
             title={t.auth.logout}
           >
@@ -350,7 +334,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
                       {g.id === activeGroupId && <Check size={12} />}
                       <span className="truncate">{g.name}</span>
                     </button>
-                    {projectGroups.length > 1 && (
+                    {projectGroups.length > 1 && canDeleteProject(g.createdBy) && (
                       <button
                         onClick={() => deleteProjectGroup(g.id)}
                         className="p-1.5 mr-2 opacity-0 group-hover:opacity-100 text-black/30 hover:text-[#81292C] transition-all shrink-0"
@@ -417,7 +401,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
                     />
                   )}
                 </div>
-                {projects.length > 1 && (
+                {projects.length > 1 && canDeleteProject(projectGroups.find(g => g.id === activeGroupId)?.createdBy) && (
                   <button 
                     onClick={() => deleteProject(p.id)}
                     className={`p-1.5 transition-all rounded hover:bg-white/10 ${

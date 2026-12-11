@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
-import { Layers, BarChart3, Table2, ArrowRight, Zap, Moon, Sun, Wrench, FileCode2, SunMedium, Calculator } from 'lucide-react';
+import { Layers, BarChart3, Table2, ArrowRight, Zap, Moon, Sun, LogOut, Users, Wrench, FileCode2, SunMedium, Calculator } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import { useAuth } from '../auth/AuthContext';
+import { isModuleOpen } from '../auth/modules';
 
 const MODULES = [
   {
@@ -91,6 +93,19 @@ const MODULES = [
   },
 ] as const;
 
+// Modulo di piattaforma, esterno ai moduli di lavoro: lo vede solo chi può gestire gli utenti (l'utente master)
+const USERS_MODULE = {
+  id: 'utenti',
+  route: '/utenti',
+  name: 'Gestione utenti',
+  tagline: 'Accessi e permessi della piattaforma',
+  description: 'Invita le persone via email, assegna il ruolo e scegli a quali moduli possono accedere. Puoi disattivare o rimuovere un accesso in qualsiasi momento.',
+  icon: Users,
+  accent: '#5b6770',
+  primary: '#262b2f',
+  tags: ['Inviti via email', 'Ruoli', 'Accesso ai moduli'],
+} as const;
+
 function usePrefersDark() {
   const [dark, setDark] = useState(() =>
     window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -106,7 +121,12 @@ function usePrefersDark() {
 
 export function ModuleSelector() {
   const navigate = useNavigate();
+  const { user, signOut } = useAuth();
   const systemDark = usePrefersDark();
+  const visibleModules = [
+    ...MODULES.filter(m => user?.modules.includes(m.id) && isModuleOpen(m.id, user.level === 'master')),
+    ...(user?.canManageUsers ? [USERS_MODULE] : []),
+  ];
   const [dark, setDark] = useState(systemDark);
 
   useEffect(() => {
@@ -130,12 +150,21 @@ export function ModuleSelector() {
             </span>
           </div>
         </div>
-        <button
-          onClick={() => setDark(d => !d)}
-          className={`p-2 rounded-full transition-colors ${dark ? 'hover:bg-white/10 text-white/40 hover:text-white' : 'hover:bg-black/5 text-black/40 hover:text-black'}`}
-        >
-          {dark ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
+        <div className="flex items-center gap-1">
+          {user && <span className={`mr-2 hidden text-[12px] sm:block ${dark ? 'text-white/50' : 'text-black/50'}`}>{user.name || user.email}</span>}
+          <button
+            onClick={() => setDark(d => !d)}
+            className={`p-2 rounded-full transition-colors ${dark ? 'hover:bg-white/10 text-white/40 hover:text-white' : 'hover:bg-black/5 text-black/40 hover:text-black'}`}
+            aria-label={dark ? 'Modalità chiara' : 'Modalità scura'}
+          >
+            {dark ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          <button
+            onClick={() => { void signOut(); navigate('/login', { replace: true }); }}
+            className={`p-2 rounded-full transition-colors ${dark ? 'hover:bg-white/10 text-white/40 hover:text-white' : 'hover:bg-black/5 text-black/40 hover:text-black'}`}
+            title="Esci" aria-label="Esci"
+          ><LogOut size={16} /></button>
+        </div>
       </header>
 
       {/* Hero */}
@@ -160,7 +189,7 @@ export function ModuleSelector() {
 
         {/* Module cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 w-full max-w-5xl">
-          {MODULES.map((mod, i) => {
+          {visibleModules.map((mod, i) => {
             const Icon = mod.icon;
             return (
               <motion.div

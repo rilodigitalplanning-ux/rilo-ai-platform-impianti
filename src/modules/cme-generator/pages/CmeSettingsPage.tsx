@@ -12,6 +12,7 @@ import {
 } from '../services/prezzarioService';
 import type { PrezzarioRecord } from '../types';
 import type { UserProfile } from '../lib/currentUser';
+import { usePermissions } from '../../../auth/AuthContext';
 
 interface Props {
   user: UserProfile;
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function CmeSettingsPage({ user, prezzarios, setPrezzarios, onBack }: Props) {
+  const { canUploadPrezzari } = usePermissions();
   const isAdmin = user.role === 'admin';
 
   // ── Template state ──────────────────────────────────────────────────────────
@@ -226,14 +228,14 @@ export function CmeSettingsPage({ user, prezzarios, setPrezzarios, onBack }: Pro
                   <p className="text-xs text-gray-500 dark:text-white/40">Condivisi con tutti gli utenti</p>
                 </div>
               </div>
-              <button
+              {canUploadPrezzari && <button
                 onClick={() => prezRef.current?.click()}
                 disabled={prezLoading}
                 className="flex items-center gap-2 px-3 py-2 bg-[#E94560]/20 hover:bg-[#E94560]/40 border border-[#E94560]/30 rounded-xl text-[#E94560] text-xs font-medium transition-colors disabled:opacity-50"
               >
                 <Plus size={14} />
                 {prezProgress ?? 'Carica'}
-              </button>
+              </button>}
               <input ref={prezRef} type="file" accept=".xlsx,.xls,.csv" className="hidden"
                 onChange={e => e.target.files?.[0] && handlePrezzarioUpload(e.target.files[0])} />
             </div>
@@ -278,12 +280,12 @@ export function CmeSettingsPage({ user, prezzarios, setPrezzarios, onBack }: Pro
                         {p.totalVoci.toLocaleString('it-IT')} voci · {new Date(p.dataImport).toLocaleDateString('it-IT')}
                       </p>
                     </div>
-                    <button
+                    {canUploadPrezzari && <button
                       onClick={() => handlePrezzarioDelete(p.id!, p.nome)}
                       className="p-2 text-gray-400 dark:text-white/30 hover:text-red-400 transition-colors rounded-lg hover:bg-gray-100 dark:hover:bg-white/5"
                     >
                       <Trash2 size={15} />
-                    </button>
+                    </button>}
                   </div>
                 ))}
               </div>
