@@ -57,6 +57,8 @@ import { CapitolatoMetadataForm } from './CapitolatoMetadataForm';
 import { DocxPreview } from './DocxPreview';
 import { CmeImportView } from './CmeImportView';
 import { Logo } from '../../../components/Logo';
+import { buildStyledDocx } from '../services/wordStyled';
+import { vociDelComputo, elementiCollegati, type LinkElemento } from '../services/computoMatch';
 import { loadProject as loadCmeProject } from '../../cme-generator/services/projectService';
 import { ConfirmModal } from './ConfirmModal';
 import { ShortcutsModal } from './ShortcutsModal';
@@ -281,43 +283,23 @@ function CapitolatoShell() {
   const importFromCme = async (cme: { id: string; name: string }) => {
     try {
       const full = await loadCmeProject(cme.id);
-      const norm = (c?: string) => (c ?? '').trim().toUpperCase();
-      // coppie prezzario|codice del computo; senza prezzario di provenienza (progetti vecchi) vale il solo codice
-      const withPz = new Set<string>();
-      const codes = new Set<string>();
-      for (const [, r] of full.state.resultados ?? []) {
-        if (r.tariffaOriginal) codes.add(norm(r.tariffaOriginal));
-        for (const si of r.subItems ?? []) {
-          const c = norm(si.codicePrezzarioTarget);
-          if (!c) continue;
-          codes.add(c);
-          if (si.prezzarioNome) withPz.add(`${si.prezzarioNome.trim().toUpperCase()}|${c}`);
-        }
-      }
-      codes.delete('');
-      const links: { element_id: string; prezzario_nome: string; codice: string }[] = [];
-      const list = [...codes];
+      const voci = vociDelComputo(full.state.resultados);
+      // il filtro .in() distingue maiuscole/minuscole e i prezzari usano codici come "025070k":
+      // si cercano le varianti maiuscola e minuscola, il confronto vero è in elementiCollegati
+      const list = [...new Set(voci.flatMap((v) => [v.codice, v.codice.toLowerCase()]))];
+      const links: LinkElemento[] = [];
       for (let i = 0; i < list.length; i += 150) {
         const { data, error } = await supabase
           .schema('capitolato')
           .from('element_voci')
-          .select('element_id, prezzario_nome, codice')
+          .select('element_id, prezzario_id, prezzario_nome, codice')
           .in('codice', list.slice(i, i + 150))
           .neq('stato', 'rifiutata');
         if (error) throw error;
         links.push(...(data ?? []));
       }
-      const codesWithPz = new Set([...withPz].map((k) => k.split('|')[1]));
-      const hits = links.filter((l) => {
-        const c = norm(l.codice);
-        const pz = l.prezzario_nome.trim().toUpperCase();
-        // il codice conta solo nel prezzario da cui è stato collegato, quando il computo lo indica
-        return withPz.has(`${pz}|${c}`) || (codes.has(c) && !codesWithPz.has(c));
-      });
-      const matchedIds = new Set(hits.map((h) => h.element_id));
-      const matched = materials.filter((m) => matchedIds.has(m.id));
-      const covered = new Set(hits.map((h) => norm(h.codice)));
-      const missing = [...codes].filter((c) => !covered.has(c)).length;
+      const { elementIds, senzaElemento: missing } = elementiCollegati(voci, links);
+      const matched = materials.filter((m) => elementIds.has(m.id));
 
       handleNewProject();
       setDocTitle(cme.name);
@@ -326,7 +308,7 @@ function CapitolatoShell() {
       setDocumentStructure(matched.map((m) => ({ id: m.id, type: 'element' as const, title: m.titolo, elementId: m.id })));
       showToast(
         matched.length > 0
-          ? `${matched.length} elementi selezionati dal computo (${missing} codici senza elemento in libreria).`
+          ? `${matched.length} elementi selezionati dal computo (${missing} voci del computo senza elemento in libreria).`
           : 'Nessun elemento della libreria è collegato ai codici di questo computo.',
         matched.length > 0 ? 'success' : 'error',
       );
@@ -525,21 +507,18 @@ function CapitolatoShell() {
     }
   }, [activeView, handleGeneratePreview]);
 
-  const handleExportWord = async () => {
-    if (!templateFile) {
-      showToast('Per favore, carica un template DOCX prima di esportare.', 'error');
+  const handleExportStyled = async () => {
+    if (documentStructure.length === 0) {
+      showToast('Seleziona almeno un elemento prima di esportare.', 'error');
       return;
     }
-
     setIsExporting(true);
     try {
-      const out = await generateDocxBlob();
-      if (out) {
-        saveAs(out, `Capitolato_Tecnico_${metadata.project_title || 'Senza_Titolo'}.docx`);
-        showToast('Documento generato con successo!', 'success');
-      }
+      const blob = await buildStyledDocx(documentStructure, materials, categories);
+      saveAs(blob, `Capitolato_per_incolla_${metadata.project_title || 'Senza_Titolo'}.docx`);
+      showToast('Documento con gli stili Rilo generato: copia e incolla nel tuo template.', 'success');
     } catch (err: any) {
-      console.error('Error exporting template-based DOCX:', err);
+      console.error('Error exporting styled DOCX:', err);
       showToast('Errore durante la generazione: ' + (err.message || 'Errore imprevisto'), 'error');
     } finally {
       setIsExporting(false);
@@ -696,7 +675,7 @@ function CapitolatoShell() {
                   {t.capitolato.preview}
                 </button>
                 <button
-                  onClick={handleExportWord}
+                  onClick={handleExportStyled}
                   disabled={isExporting}
                   className="h-8 px-3 inline-flex items-center gap-2 rounded-lg text-[13px] text-white hover:opacity-90 transition-opacity disabled:opacity-50"
                   style={{ backgroundColor: moduleTheme.accent }}
@@ -982,7 +961,7 @@ function CapitolatoShell() {
                   <div className="flex items-center gap-4">
                     <span className="text-[12px] tabular-nums text-black/45 dark:text-white/45">{selectedMaterials.length} elementi selezionati</span>
                     <button
-                      onClick={handleExportWord}
+                      onClick={handleExportStyled}
                       disabled={isExporting}
                       className="h-8 px-3 inline-flex items-center gap-2 rounded-lg text-[13px] text-white hover:opacity-90 transition-opacity disabled:opacity-50"
                       style={{ backgroundColor: moduleTheme.accent }}
