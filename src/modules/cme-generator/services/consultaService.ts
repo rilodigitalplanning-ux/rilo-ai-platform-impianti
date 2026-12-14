@@ -3,7 +3,7 @@
 // "Consulta BD": chat con un consulente di prezzario. L'IA (Claude) cerca le voci
 // richieste nei prezzari caricati nel database tramite lo strumento
 // `search_prezzario` (eseguito qui, lato client, su Supabase). Le conversazioni
-// sono salvate per utente (tabelle cme_chat_conversations / cme_chat_messages).
+// vivono solo nella sessione del browser (sessionStorage), private per utente, mai nel database.
 // ─────────────────────────────────────────────────────────────────────────────
 import type Anthropic from '@anthropic-ai/sdk';
 import { supabase } from '../lib/supabase';
@@ -11,6 +11,8 @@ import { getCurrentUser } from '../lib/currentUser';
 import { getAnthropicClient, CLAUDE_MODEL } from './claudeService';
 import type { PrezzarioRecord } from '../types';
 import { textOrFilters } from '../lib/search';
+import { SESSION_PREFIX } from '../lib/consultaSession';
+export { clearConsultaSession } from '../lib/consultaSession';
 
 export interface ConsultaImage {
   mediaType: 'image/jpeg';
@@ -45,47 +47,57 @@ export interface VoceHit {
 
 export const MAX_IMAGES_PER_MESSAGE = 4;
 
-// ── Conversazioni (per utente) ────────────────────────────────────────────────
+// ── Conversazioni: solo nella sessione del browser, private per utente ────────
+// Nulla viene scritto nel database: le conversazioni vivono in sessionStorage, che il browser
+// svuota alla chiusura della scheda, e sono legate all'utente loggato (chiave per utente).
+// Al logout vengono cancellate (clearConsultaSession). Le immagini restano solo in memoria
+// finché la pagina è aperta: nello storage si conserva solo il testo.
+let owner = getCurrentUser().id;
+
+/** Imposta l'utente loggato proprietario delle conversazioni (da chiamare prima di leggerle). */
+export function setConsultaOwner(userId: string | undefined | null) {
+  owner = userId || getCurrentUser().id;
+}
+
+interface SessionStore { conversations: Conversation[]; messages: Record<string, ConsultaMessage[]> }
+const memoryImages = new Map<string, ConsultaImage[]>(); // id messaggio → immagini (solo memoria)
+
+const readStore = (): SessionStore => {
+  try {
+    const raw = sessionStorage.getItem(SESSION_PREFIX + owner);
+    if (raw) return JSON.parse(raw) as SessionStore;
+  } catch { /* contenuto non valido: si riparte vuoti */ }
+  return { conversations: [], messages: {} };
+};
+const writeStore = (st: SessionStore) => {
+  try { sessionStorage.setItem(SESSION_PREFIX + owner, JSON.stringify(st)); } catch { /* quota piena: resta in memoria */ }
+};
+const uid = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+
 export async function listConversations(): Promise<Conversation[]> {
-  const { data, error } = await supabase
-    .from('cme_chat_conversations')
-    .select('id, title, created_at, updated_at')
-    .eq('user_id', getCurrentUser().id)
-    .order('updated_at', { ascending: false });
-  if (error) throw new Error('Errore nel caricamento delle conversazioni: ' + error.message);
-  return (data ?? []).map(r => ({ id: r.id, title: r.title, createdAt: r.created_at, updatedAt: r.updated_at }));
+  return readStore().conversations.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function createConversation(title: string): Promise<Conversation> {
-  const { data, error } = await supabase
-    .from('cme_chat_conversations')
-    .insert([{ title, user_id: getCurrentUser().id }])
-    .select('id, title, created_at, updated_at')
-    .single();
-  if (error) throw new Error('Errore nella creazione della conversazione: ' + error.message);
-  return { id: data.id, title: data.title, createdAt: data.created_at, updatedAt: data.updated_at };
+  const st = readStore();
+  const now = new Date().toISOString();
+  const conv: Conversation = { id: uid(), title, createdAt: now, updatedAt: now };
+  st.conversations.push(conv);
+  st.messages[conv.id] = [];
+  writeStore(st);
+  return conv;
 }
 
 export async function deleteConversation(id: string): Promise<void> {
-  const { error } = await supabase.from('cme_chat_conversations').delete().eq('id', id);
-  if (error) throw new Error('Errore nell\'eliminazione della conversazione: ' + error.message);
+  const st = readStore();
+  for (const m of st.messages[id] ?? []) memoryImages.delete(m.id);
+  st.conversations = st.conversations.filter(c => c.id !== id);
+  delete st.messages[id];
+  writeStore(st);
 }
 
 export async function loadMessages(conversationId: string): Promise<ConsultaMessage[]> {
-  const { data, error } = await supabase
-    .from('cme_chat_messages')
-    .select('id, conversation_id, role, content, images, created_at')
-    .eq('conversation_id', conversationId)
-    .order('created_at', { ascending: true });
-  if (error) throw new Error('Errore nel caricamento dei messaggi: ' + error.message);
-  return (data ?? []).map(r => ({
-    id: r.id,
-    conversationId: r.conversation_id,
-    role: r.role,
-    content: r.content,
-    images: (r.images ?? []) as ConsultaImage[],
-    createdAt: r.created_at,
-  }));
+  return (readStore().messages[conversationId] ?? []).map(m => ({ ...m, images: memoryImages.get(m.id) ?? [] }));
 }
 
 export async function saveMessage(
@@ -94,24 +106,15 @@ export async function saveMessage(
   content: string,
   images: ConsultaImage[] = [],
 ): Promise<ConsultaMessage> {
-  const { data, error } = await supabase
-    .from('cme_chat_messages')
-    .insert([{ conversation_id: conversationId, role, content, images }])
-    .select('id, conversation_id, role, content, images, created_at')
-    .single();
-  if (error) throw new Error('Errore nel salvataggio del messaggio: ' + error.message);
-  await supabase
-    .from('cme_chat_conversations')
-    .update({ updated_at: new Date().toISOString() })
-    .eq('id', conversationId);
-  return {
-    id: data.id,
-    conversationId: data.conversation_id,
-    role: data.role,
-    content: data.content,
-    images: (data.images ?? []) as ConsultaImage[],
-    createdAt: data.created_at,
-  };
+  const st = readStore();
+  const now = new Date().toISOString();
+  const msg: ConsultaMessage = { id: uid(), conversationId, role, content, images, createdAt: now };
+  if (images.length) memoryImages.set(msg.id, images);
+  (st.messages[conversationId] ??= []).push({ ...msg, images: [] });
+  const conv = st.conversations.find(c => c.id === conversationId);
+  if (conv) conv.updatedAt = now;
+  writeStore(st);
+  return msg;
 }
 
 // ── Immagini: ridimensiona e converte in JPEG base64 ──────────────────────────
@@ -224,6 +227,11 @@ L'utente descrive in linguaggio naturale (e a volte con una foto) una lavorazion
 
 PREZZARI DISPONIBILI NEL DATABASE:
 ${list}
+
+AMBITO (obbligatorio)
+- Questo assistente serve solo a: consultare i prezzari caricati, suggerire voci e analizzare la costruzione del computo metrico estimativo (quantità, voci mancanti, lavorazioni accessorie, confronto tra prezzari).
+- Non generare, creare o modificare immagini, disegni, loghi o grafici, e non scrivere contenuti estranei al computo. Se richiesto, rispondi in una riga che qui si fa solo consultazione del database e analisi del computo, e che per altro l'utente deve usare uno strumento di IA separato.
+- Le foto allegate servono solo a identificare materiali e componenti per cercarne la voce.
 
 COME LAVORARE
 - Usa SEMPRE lo strumento search_prezzario per trovare le voci: non inventare mai codici, descrizioni o prezzi. Puoi chiamarlo più volte (sinonimi, termini più generici, prezzari diversi).

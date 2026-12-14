@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, Paperclip, Send, X, Sparkles, Loader2, MessageSquare, User, ImageIcon } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../../../auth/AuthContext';
 import {
-  listConversations, createConversation, deleteConversation, loadMessages, saveMessage,
+  setConsultaOwner, listConversations, createConversation, deleteConversation, loadMessages, saveMessage,
   askConsultant, fileToConsultaImage, MAX_IMAGES_PER_MESSAGE,
   type Conversation, type ConsultaMessage, type ConsultaImage,
 } from '../../services/consultaService';
@@ -100,9 +101,14 @@ export const ConsultaBdView: React.FC = () => {
 
   useEffect(() => { activeIdRef.current = activeId; }, [activeId]);
 
+  // le conversazioni vivono solo nella sessione del browser e sono private dell'utente loggato
+  const { user: authUser } = useAuth();
   useEffect(() => {
+    setConsultaOwner(authUser?.id);
+    setActiveId(null);
+    setMessages([]);
     listConversations().then(setConversations).catch(e => setError(e.message));
-  }, []);
+  }, [authUser?.id]);
 
   // Si riallinea con i prezzari del database (caricamenti/eliminazioni dalla sezione Prezzari)
   useEffect(() => {

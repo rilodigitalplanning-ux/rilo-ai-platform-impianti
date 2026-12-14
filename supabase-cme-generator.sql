@@ -87,26 +87,8 @@ CREATE TABLE IF NOT EXISTS cme_generator.cme_projects (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- ── Consulta BD: conversazioni con il consulente di prezzario (per utente) ──
-CREATE TABLE IF NOT EXISTS cme_generator.cme_chat_conversations (
-  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id     UUID NOT NULL,
-  title       TEXT NOT NULL DEFAULT 'Nuova conversazione',
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS cme_generator.cme_chat_messages (
-  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  conversation_id  UUID NOT NULL REFERENCES cme_generator.cme_chat_conversations(id) ON DELETE CASCADE,
-  role             TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
-  content          TEXT NOT NULL DEFAULT '',
-  images           JSONB NOT NULL DEFAULT '[]'::jsonb,  -- immagini allegate (JPEG base64 ridimensionato)
-  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS cme_chat_conv_user_idx ON cme_generator.cme_chat_conversations (user_id, updated_at DESC);
-CREATE INDEX IF NOT EXISTS cme_chat_msg_conv_idx  ON cme_generator.cme_chat_messages (conversation_id, created_at);
+-- Consulta BD: le conversazioni NON si salvano nel database (solo sessionStorage del browser).
+-- Le vecchie tabelle cme_chat_* sono state eliminate.
 
 -- Indice trigram per la ricerca per sottostringa (ILIKE '%...%') nelle descrizioni delle voci
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
@@ -121,15 +103,11 @@ ALTER TABLE cme_generator.cme_prezzarios      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cme_generator.cme_prezzario_voci  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cme_generator.cme_config          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cme_generator.cme_projects        ENABLE ROW LEVEL SECURITY;
-ALTER TABLE cme_generator.cme_chat_conversations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE cme_generator.cme_chat_messages      ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "cme_prezzarios_open"  ON cme_generator.cme_prezzarios;
 DROP POLICY IF EXISTS "cme_voci_open"        ON cme_generator.cme_prezzario_voci;
 DROP POLICY IF EXISTS "cme_config_open"      ON cme_generator.cme_config;
 DROP POLICY IF EXISTS "cme_projects_open"    ON cme_generator.cme_projects;
-DROP POLICY IF EXISTS "cme_chat_conv_open"   ON cme_generator.cme_chat_conversations;
-DROP POLICY IF EXISTS "cme_chat_msg_open"    ON cme_generator.cme_chat_messages;
 
 CREATE POLICY "cme_prezzarios_open" ON cme_generator.cme_prezzarios
   FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
@@ -138,10 +116,6 @@ CREATE POLICY "cme_voci_open" ON cme_generator.cme_prezzario_voci
 CREATE POLICY "cme_config_open" ON cme_generator.cme_config
   FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "cme_projects_open" ON cme_generator.cme_projects
-  FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "cme_chat_conv_open" ON cme_generator.cme_chat_conversations
-  FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "cme_chat_msg_open" ON cme_generator.cme_chat_messages
   FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
 -- ── Storage: bucket privato per il template Excel del computo ──

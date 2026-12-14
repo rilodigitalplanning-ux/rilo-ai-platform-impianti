@@ -3,6 +3,7 @@
 // Solo per sviluppo: VITE_AUTH_BYPASS=true nel file .env salta il login.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { authClient } from './supabase';
+import { clearConsultaSession } from '../modules/cme-generator/lib/consultaSession';
 import { MASTER_EMAIL } from './constants';
 import { ALL_MODULE_IDS, knownModules } from './modules';
 import { setCurrentLevel, can, type Level } from './permissions';
@@ -81,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    clearConsultaSession(); // le conversazioni di Consulta BD non sopravvivono al logout
     await authClient.auth.signOut().catch(() => {});
     setUser(null);
   }, []);
