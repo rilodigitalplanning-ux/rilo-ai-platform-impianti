@@ -59,7 +59,7 @@ export function ElementLibraryView({ onNew, onEdit, onChanged }: ElementLibraryV
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [showCategories, setShowCategories] = useState(false);
   const [showVerifica, setShowVerifica] = useState(false);
-  const { supabase, lang, moduleTheme, t, showToast, categories, catColor } = useCapitolato();
+  const { supabase, lang, moduleTheme, t, showToast, categories, catColor, disciplina } = useCapitolato();
   const tc = t.capitolato;
 
   const fetchElements = useCallback(async () => {
@@ -67,6 +67,7 @@ export function ElementLibraryView({ onNew, onEdit, onChanged }: ElementLibraryV
     const { data, error } = await supabase
       .schema('capitolato').from('technical_elements')
       .select('*')
+      .eq('disciplina', disciplina)
       .order('updated_at', { ascending: false });
 
     if (!error && data) {
@@ -75,7 +76,7 @@ export function ElementLibraryView({ onNew, onEdit, onChanged }: ElementLibraryV
       console.warn('technical_elements error:', error.message);
     }
     setIsLoading(false);
-  }, [supabase]);
+  }, [supabase, disciplina]);
 
   useEffect(() => {
     fetchElements();

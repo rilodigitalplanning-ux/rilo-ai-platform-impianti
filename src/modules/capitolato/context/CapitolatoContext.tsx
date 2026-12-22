@@ -6,6 +6,7 @@ import {
   Language,
   ModuleTheme,
   MaterialCategory,
+  Disciplina,
 } from '../types';
 import { CAPITOLATO_TRANSLATIONS } from '../constants';
 import { DEFAULT_CAPITOLATO_THEME } from '../theme';
@@ -22,6 +23,9 @@ export interface CapitolatoContextValue {
   apiUrl: string;
   showToast: (msg: string, type?: 'success' | 'error') => void;
   /** Categorie della libreria (da database, con ripiego sui valori di base) */
+  /** Disciplina attiva (Elettrico / Meccanico): filtra libreria, categorie e verifica prezzari */
+  disciplina: Disciplina;
+  setDisciplina: (d: Disciplina) => void;
   categories: MaterialCategory[];
   reloadCategories: () => Promise<void>;
   catColor: (id?: string) => string;

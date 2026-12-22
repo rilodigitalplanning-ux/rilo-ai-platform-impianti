@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { motion, AnimatePresence } from 'motion/react';
 import { saveAs } from 'file-saver';
@@ -46,7 +46,7 @@ import {
   TechnicalElement,
 } from '../types';
 import { MATERIAL_CATEGORIES, CATEGORY_DOT } from '../constants';
-import { MaterialCategory } from '../types';
+import { MaterialCategory, Disciplina } from '../types';
 import {
   CapitolatoProvider,
   useCapitolato,
@@ -106,6 +106,8 @@ function CapitolatoShell() {
     setDarkMode,
     categories,
     catColor,
+    disciplina,
+    setDisciplina,
     moduleTheme,
     t,
     apiUrl,
@@ -145,7 +147,7 @@ function CapitolatoShell() {
     client: '',
     revisione: '00',
     data: new Date().toISOString().split('T')[0],
-    disciplina: 'ELE',
+    disciplina,
     eseguito: '',
     verificato: '',
     approvato: '',
@@ -161,6 +163,7 @@ function CapitolatoShell() {
       const { data, error } = await supabase
         .schema('capitolato').from('technical_elements')
         .select('*')
+        .eq('disciplina', disciplina)
         .order('updated_at', { ascending: false });
 
       if (!error && data) {
@@ -169,7 +172,7 @@ function CapitolatoShell() {
     } catch (err) {
       console.error('Error fetching technical elements:', err);
     }
-  }, [supabase]);
+  }, [supabase, disciplina]);
 
   const fetchProjects = useCallback(async () => {
     const query = supabase.schema('capitolato').from('CapitolatoProject').select('*');
@@ -242,6 +245,8 @@ function CapitolatoShell() {
     setDocumentStructure(p.ordered_elements || []);
     if (p.metadata) {
       setMetadata(p.metadata);
+      // il progetto si apre con la biblioteca della sua disciplina
+      setDisciplina(String(p.metadata.disciplina).toUpperCase().startsWith('M') ? 'MEC' : 'ELE');
     }
     if (p.template_url) {
       loadTemplateFromUrl(p.template_url);
@@ -269,7 +274,7 @@ function CapitolatoShell() {
       client: '',
       revisione: '00',
       data: new Date().toISOString().split('T')[0],
-      disciplina: 'ELE',
+      disciplina,
       eseguito: user.email.split('@')[0].toUpperCase(),
       verificato: '',
       approvato: '',
@@ -463,7 +468,7 @@ function CapitolatoShell() {
       sottotitolo_1: metadata.project_description || '',
       sottotitolo_2: docTitle,
       titolo_documento: metadata.document_title || 'Capitolato Tecnico',
-      disciplina: metadata.disciplina || 'ELE',
+      disciplina: metadata.disciplina || disciplina,
       eseguito: metadata.eseguito || docIssuer,
       verificato: metadata.verificato || '',
       approvato: metadata.approvato || '',
@@ -612,6 +617,39 @@ function CapitolatoShell() {
           <span className="text-[13px] font-medium truncate">Capitolato</span>
         </div>
 
+        <div className="px-3 pt-3">
+          <div
+            role="group"
+            aria-label="Disciplina"
+            title={['editor', 'preview', 'elementForm'].includes(activeView) ? 'Chiudi il documento per cambiare disciplina' : 'Disciplina della libreria'}
+            className="grid grid-cols-2 gap-0.5 p-0.5 rounded-lg bg-black/[0.06] dark:bg-white/10"
+          >
+            {([['ELE', 'Elettrico'], ['MEC', 'Meccanico']] as const).map(([id, label]) => {
+              const on = disciplina === id;
+              const locked = ['editor', 'preview', 'elementForm'].includes(activeView);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={locked && !on}
+                  aria-pressed={on}
+                  onClick={() => {
+                    if (!on) {
+                      setDisciplina(id);
+                      setMetadata((m) => ({ ...m, disciplina: id }));
+                    }
+                  }}
+                  className={`h-7 rounded-md text-[12px] transition-colors disabled:opacity-40 ${
+                    on ? 'bg-white dark:bg-[#1c1c1c] text-black dark:text-white font-medium shadow-sm' : 'text-black/55 dark:text-white/55 hover:text-black dark:hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <nav className="flex-1 px-3 py-3 overflow-y-auto">
           {onBack && (
             <button
@@ -661,7 +699,17 @@ function CapitolatoShell() {
 
       <main className="flex-1 flex flex-col overflow-hidden relative bg-[#f5f5f5] dark:bg-[#0a0a0a]">
         <header className="h-14 shrink-0 flex items-center justify-between gap-4 px-6 bg-white dark:bg-[#111111] border-b border-black/10 dark:border-white/10 z-30">
-          <h2 className="text-[15px] font-medium truncate">{viewTitle}</h2>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h2 className="text-[15px] font-medium truncate">{viewTitle}</h2>
+            {['dashboard', 'projects', 'cmeImport', 'elements'].includes(activeView) && (
+              <span
+                className="shrink-0 h-5 px-2 inline-flex items-center rounded-full text-[11px] border"
+                style={{ borderColor: disciplina === 'MEC' ? '#1F7AB8' : '#2B4A81', color: disciplina === 'MEC' ? '#1F7AB8' : '#2B4A81' }}
+              >
+                {disciplina === 'MEC' ? 'Meccanico' : 'Elettrico'}
+              </span>
+            )}
+          </div>
 
           <div className="flex items-center gap-2">
             {activeView === 'editor' && (
@@ -1123,9 +1171,26 @@ export function CapitolatoModule({
   const [internalLang, setInternalLang] = useState<Language>(initialLang);
   const [internalDarkMode, setInternalDarkMode] = useState<boolean>(initialDarkMode);
   const [internalToast, setInternalToast] = useState<ToastData | null>(null);
-  const [categories, setCategories] = useState<MaterialCategory[]>(() =>
+  const [allCategories, setAllCategories] = useState<MaterialCategory[]>(() =>
     MATERIAL_CATEGORIES.map((c, i) => ({ ...c, color: CATEGORY_DOT[c.id], sort_order: i })),
   );
+  const [disciplina, setDisciplinaState] = useState<Disciplina>(() => {
+    try {
+      return localStorage.getItem('capitolato_disciplina') === 'MEC' ? 'MEC' : 'ELE';
+    } catch {
+      return 'ELE';
+    }
+  });
+  const setDisciplina = useCallback((d: Disciplina) => {
+    setDisciplinaState(d);
+    try {
+      localStorage.setItem('capitolato_disciplina', d);
+    } catch {
+      /* storage non disponibile */
+    }
+  }, []);
+  // categorie della disciplina attiva (senza campo = Elettrico)
+  const categories = useMemo(() => allCategories.filter((c) => (c.disciplina ?? 'ELE') === disciplina), [allCategories, disciplina]);
   const reloadCategories = useCallback(async () => {
     const { data, error } = await supabase
       .schema('capitolato')
@@ -1133,7 +1198,7 @@ export function CapitolatoModule({
       .select('*')
       .order('sort_order', { ascending: true });
     // Se la tabella non esiste ancora restano le categorie di base
-    if (!error && data && data.length > 0) setCategories(data as MaterialCategory[]);
+    if (!error && data && data.length > 0) setAllCategories(data as MaterialCategory[]);
   }, [supabase]);
   useEffect(() => {
     reloadCategories();
@@ -1189,6 +1254,8 @@ export function CapitolatoModule({
         setLang,
         darkMode,
         setDarkMode,
+        disciplina,
+        setDisciplina,
         categories,
         reloadCategories,
         theme,

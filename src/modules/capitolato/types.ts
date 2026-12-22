@@ -21,12 +21,16 @@ export interface ModuleOption {
   label: string;
 }
 
+/** Disciplina della libreria: Elettrico o Meccanico */
+export type Disciplina = 'ELE' | 'MEC';
+
 export interface MaterialCategory {
   id: string;
   name: string;
   icon: string;
   color?: string;
   sort_order?: number;
+  disciplina?: Disciplina;
 }
 
 export interface CapitolatoMetadata {
@@ -57,6 +61,8 @@ export interface ComposerItem {
 export interface TechnicalElement {
   id: string;
   titolo: string;
+  /** Disciplina della libreria (assente = Elettrico) */
+  disciplina?: Disciplina;
   image?: string;
   category_id?: string;
   descrizione?: string;

@@ -92,7 +92,7 @@ function emptyForm(): Omit<TechnicalElement, 'id' | 'created_at' | 'updated_at'>
 }
 
 export function TechnicalElementForm({ element, onBack, onSaved }: TechnicalElementFormProps) {
-  const { supabase, lang, moduleTheme, t, showToast, categories, catColor } = useCapitolato();
+  const { supabase, lang, moduleTheme, t, showToast, categories, catColor, disciplina } = useCapitolato();
   const tc = t.capitolato;
 
   const SECTIONS = [
@@ -177,6 +177,7 @@ export function TechnicalElementForm({ element, onBack, onSaved }: TechnicalElem
         created_at: element?.created_at || now,
         updated_at: now,
         ...form,
+        disciplina: element?.disciplina ?? disciplina,
         termini_ricerca: (form.termini_ricerca || []).map((t) => t.trim()).filter(Boolean),
       };
 

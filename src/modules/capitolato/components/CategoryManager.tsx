@@ -20,7 +20,7 @@ interface Draft {
 }
 
 export function CategoryManager({ isOpen, onClose, counts, onChanged }: CategoryManagerProps) {
-  const { supabase, categories, reloadCategories, showToast } = useCapitolato();
+  const { supabase, categories, reloadCategories, showToast, disciplina } = useCapitolato();
   const [rows, setRows] = useState<Draft[]>([]);
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,7 +67,7 @@ export function CategoryManager({ isOpen, onClose, counts, onChanged }: Category
       }
       let order = Math.max(-1, ...categories.map((c) => c.sort_order ?? 0)) + 1;
       for (const x of toAdd) {
-        const { error } = await table().insert({ id: x.id, name: x.name.trim(), icon: 'Layers', color: x.color, sort_order: order++ });
+        const { error } = await table().insert({ id: x.id, name: x.name.trim(), icon: 'Layers', color: x.color, sort_order: order++, disciplina });
         if (error) throw error;
       }
       for (const x of toRemove) {

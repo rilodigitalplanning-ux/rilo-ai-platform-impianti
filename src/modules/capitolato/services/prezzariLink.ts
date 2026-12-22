@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getAnthropicClient, CLAUDE_MODEL } from '../../cme-generator/services/claudeService';
-import type { TechnicalElement } from '../types';
+import type { Disciplina, TechnicalElement } from '../types';
 
 /**
  * Collegamento elementi del capitolato ↔ voci di prezzario.
@@ -71,13 +71,24 @@ export async function listPrezzari(client: SupabaseClient): Promise<PrezzarioInf
   return (data ?? []).map((r) => ({ id: r.id, nome: r.nome, dataImport: r.data_import, totalVoci: r.total_voci }));
 }
 
-type ElementRow = Pick<TechnicalElement, 'id' | 'titolo' | 'termini_ricerca' | 'descrizione' | 'caratteristiche_dimensionali' | 'tipo_impiego'>;
+type ElementRow = Pick<TechnicalElement, 'id' | 'titolo' | 'termini_ricerca' | 'descrizione' | 'caratteristiche_dimensionali' | 'tipo_impiego' | 'disciplina'>;
+
+/**
+ * Un prezzario serve una disciplina in base al nome: "...ELETTRICI" solo Elettrico, "...MEC" solo
+ * Meccanico; gli altri (regionali, ecc.) contengono voci di entrambe.
+ */
+export function prezzarioServe(nome: string, disciplina: Disciplina = 'ELE'): boolean {
+  const n = ` ${nome.toUpperCase()} `;
+  if (/\bELETTRIC/.test(n)) return disciplina === 'ELE';
+  if (/\bMEC\b|MECCANIC/.test(n)) return disciplina === 'MEC';
+  return true;
+}
 
 /** Coppie elemento/prezzario da verificare: nuove, con prezzario ricaricato o con termini modificati. */
 export async function trovaDaVerificare(client: SupabaseClient) {
   const [prezzari, els, log] = await Promise.all([
     listPrezzari(client),
-    cap(client).from('technical_elements').select('id, titolo, termini_ricerca, descrizione, caratteristiche_dimensionali, tipo_impiego'),
+    cap(client).from('technical_elements').select('id, titolo, termini_ricerca, descrizione, caratteristiche_dimensionali, tipo_impiego, disciplina'),
     cap(client).from('verifica_log').select('element_id, prezzario_id, prezzario_data_import, termini_hash'),
   ]);
   if (els.error) throw new Error(els.error.message);
@@ -92,6 +103,7 @@ export async function trovaDaVerificare(client: SupabaseClient) {
     if (termini.length === 0) continue;
     const h = hashTermini(termini);
     for (const pz of prezzari) {
+      if (!prezzarioServe(pz.nome, el.disciplina ?? 'ELE')) continue;
       const prev = done.get(`${el.id}|${pz.id}`);
       const same = prev && prev.h === h && prev.d && new Date(prev.d).getTime() === new Date(pz.dataImport).getTime();
       if (!same) coppie.push({ el, pz });
@@ -132,7 +144,7 @@ async function giudicaConIA(el: ElementRow, gruppi: VoceCand[][]): Promise<Map<n
   const out = new Map<number, { esito: Esito; nota: string }>();
   const client = getAnthropicClient();
   const system =
-    "Sei un ingegnere elettrico italiano che compila capitolati tecnici. Devi decidere se le voci di un prezzario (computo metrico) " +
+    (el.disciplina === 'MEC' ? "Sei un ingegnere impiantista meccanico italiano (HVAC, idrico sanitario, antincendio idrico) che compila capitolati tecnici. " : "Sei un ingegnere elettrico italiano che compila capitolati tecnici. ") + "Devi decidere se le voci di un prezzario (computo metrico) " +
     "descrivono lo STESSO tipo di fornitura/opera dell'elemento di capitolato indicato. Un elemento di capitolato è generico: copre tutte le " +
     "misure, sezioni e varianti dello stesso prodotto. Rispondi 'si' solo se la voce è chiaramente quel prodotto o una sua variante; " +
     "'forse' se è correlata o ambigua (es. solo posa, accessorio, prodotto simile); 'no' se è un'altra cosa. In caso di dubbio scegli 'forse', mai 'si'. " +
